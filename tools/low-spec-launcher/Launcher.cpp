@@ -10,11 +10,11 @@
 
 namespace fs = std::filesystem;
 namespace {
-HWND selector, summary, status, play, nativeGui, greedy, capture, performance, distanceSelector;
+HWND selector, summary, status, play, nativeGui, greedy, capture, performance, distanceSelector, windowSelector;
 HANDLE gameProcess = nullptr;
 HFONT normalFont = nullptr, titleFont = nullptr;
 HBRUSH background = nullptr;
-constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_RECOMMEND=104, ID_DISTANCE=105;
+constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_RECOMMEND=104, ID_DISTANCE=105, ID_WINDOW=106;
 int recommendedProfile=1;
 std::wstring widen(const char* s) { std::wstring out; while (*s) out += static_cast<wchar_t>(*s++); return out; }
 fs::path root() {
@@ -30,8 +30,13 @@ int selectedDistance() {
     const auto n=SendMessageW(distanceSelector,CB_GETCURSEL,0,0);
     return n>=0 && n<static_cast<LRESULT>(lowSpec::distanceChoices.size()) ? lowSpec::distanceChoices[static_cast<std::size_t>(n)] : 0;
 }
+int selectedWindow() {
+    if(!windowSelector) return 0;
+    const auto n=SendMessageW(windowSelector,CB_GETCURSEL,0,0);
+    return n>=0 && n<static_cast<LRESULT>(lowSpec::windowChoices.size()) ? static_cast<int>(n) : 0;
+}
 void updateSummary() {
-    const auto p = lowSpec::effectiveProfile(lowSpec::profiles[selection()],selectedDistance());
+    const auto p = lowSpec::effectiveWindow(lowSpec::effectiveProfile(lowSpec::profiles[selection()],selectedDistance()),selectedWindow());
     std::wstring s = std::to_wstring(p.width) + L" x " + std::to_wstring(p.height) + L" | " + std::to_wstring(p.distance) + L" bloques de vision\r\n";
     s += p.detail ? L"Efectos ligeros y animaciones activas." : p.animation ? L"Efectos minimos, animaciones activas." : L"Efectos y animaciones minimos.";
     s += selection() >= 2 ? L"\r\nD3D9 | Resolucion interna limitada" : L"\r\nDirect3D 9 obligatorio";
@@ -78,10 +83,10 @@ void launch(HWND hwnd) {
         if (SendMessageW(capture,BM_GETCHECK,0,0)==BST_CHECKED && fs::exists(dir / L"low-spec-perf.csv")) {
             if (MessageBoxW(hwnd,L"Ya existe low-spec-perf.csv. Esta captura lo reemplazara. Continuar?",L"OptiCraft Lite",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES) return;
         }
-        const auto p = lowSpec::effectiveProfile(lowSpec::profiles[selection()],selectedDistance());
+        const auto p = lowSpec::effectiveWindow(lowSpec::effectiveProfile(lowSpec::profiles[selection()],selectedDistance()),selectedWindow());
         const lowSpec::Preferences prefs{selection(), SendMessageW(nativeGui,BM_GETCHECK,0,0)==BST_CHECKED,
             SendMessageW(greedy,BM_GETCHECK,0,0)==BST_CHECKED, SendMessageW(capture,BM_GETCHECK,0,0)==BST_CHECKED,
-            SendMessageW(performance,BM_GETCHECK,0,0)==BST_CHECKED,selectedDistance()};
+            SendMessageW(performance,BM_GETCHECK,0,0)==BST_CHECKED,selectedDistance(),selectedWindow()};
         applyOptions(dir / L".minecraft", p, prefs.performance);
         const auto prefTemp=dir / L"low-spec-profile.tmp";
         { std::ofstream out(prefTemp); lowSpec::writePreferences(out,prefs); out.close();
@@ -116,32 +121,39 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         normalFont=CreateFontW(-16,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
         titleFont=CreateFontW(-30,0,0,0,FW_BOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
         background=CreateSolidBrush(RGB(21,29,24));
-        HWND title=control(hwnd,L"STATIC",L"OPTICRAFT LITE",0,24,18,410,42);
+        HWND title=control(hwnd,L"STATIC",L"OPTICRAFT LITE",0,24,10,410,38);
         SendMessageW(title,WM_SETFONT,reinterpret_cast<WPARAM>(titleFont),TRUE);
-        control(hwnd,L"STATIC",L"HERITAGE EDITION   |   DirectX 9   |   32 bits",0,25,62,420,24);
-        control(hwnd,L"STATIC",L"Nivel de optimizacion",0,25,103,410,24);
-        selector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,25,132,400,170,ID_PROFILE);
+        control(hwnd,L"STATIC",L"HERITAGE EDITION   |   DirectX 9   |   32 bits",0,25,50,420,24);
+        control(hwnd,L"STATIC",L"Nivel de optimizacion",0,25,76,410,22);
+        selector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,25,100,400,170,ID_PROFILE);
         for (auto& p : lowSpec::profiles) SendMessageW(selector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(widen(p.name).c_str()));
         lowSpec::Preferences prefs;
         try { std::ifstream preference(root() / L"low-spec-profile.txt"); prefs=lowSpec::readPreferences(preference); } catch (...) {}
         SendMessageW(selector,CB_SETCURSEL,prefs.profile,0);
-        summary=control(hwnd,L"STATIC",L"",0,25,176,405,76);
-        nativeGui=control(hwnd,L"BUTTON",L"Interfaz nitida (experimental)",BS_AUTOCHECKBOX|WS_TABSTOP,25,251,400,26);
-        greedy=control(hwnd,L"BUTTON",L"Fusion de caras (greedy, experimental)",BS_AUTOCHECKBOX|WS_TABSTOP,25,278,400,26);
-        capture=control(hwnd,L"BUTTON",L"Registrar FPS y memoria (CSV, 30 min max.)",BS_AUTOCHECKBOX|WS_TABSTOP,25,305,400,26);
-        performance=control(hwnd,L"BUTTON",L"Rendimiento (sin limitador de 40 FPS)",BS_AUTOCHECKBOX|WS_TABSTOP,25,332,400,26,ID_PERFORMANCE);
+        summary=control(hwnd,L"STATIC",L"",0,25,133,405,64);
+        nativeGui=control(hwnd,L"BUTTON",L"Interfaz nitida (experimental)",BS_AUTOCHECKBOX|WS_TABSTOP,25,200,400,24);
+        greedy=control(hwnd,L"BUTTON",L"Fusion de caras (greedy, experimental)",BS_AUTOCHECKBOX|WS_TABSTOP,25,225,400,24);
+        capture=control(hwnd,L"BUTTON",L"Registrar FPS y memoria (CSV, 30 min max.)",BS_AUTOCHECKBOX|WS_TABSTOP,25,250,400,24);
+        performance=control(hwnd,L"BUTTON",L"Rendimiento (sin limitador de 40 FPS)",BS_AUTOCHECKBOX|WS_TABSTOP,25,275,400,24,ID_PERFORMANCE);
         SendMessageW(nativeGui,BM_SETCHECK,prefs.nativeGui?BST_CHECKED:BST_UNCHECKED,0);
         SendMessageW(greedy,BM_SETCHECK,prefs.greedy?BST_CHECKED:BST_UNCHECKED,0);
         SendMessageW(capture,BM_SETCHECK,prefs.capture?BST_CHECKED:BST_UNCHECKED,0);
         SendMessageW(performance,BM_SETCHECK,prefs.performance?BST_CHECKED:BST_UNCHECKED,0);
-        control(hwnd,L"STATIC",L"Distancia de vision",0,25,365,180,24);
-        distanceSelector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,205,362,220,150,ID_DISTANCE);
+        control(hwnd,L"STATIC",L"Distancia de vision",0,25,307,190,22);
+        distanceSelector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,25,330,190,150,ID_DISTANCE);
         for(const wchar_t* label:{L"Segun perfil",L"32 bloques",L"48 bloques",L"64 bloques"})
             SendMessageW(distanceSelector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label));
         int distanceIndex=0;
         for(std::size_t i=0;i<lowSpec::distanceChoices.size();++i)
             if(lowSpec::distanceChoices[i]==prefs.distance) distanceIndex=static_cast<int>(i);
         SendMessageW(distanceSelector,CB_SETCURSEL,distanceIndex,0);
+        control(hwnd,L"STATIC",L"Ventana inicial",0,230,307,195,22);
+        windowSelector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,230,330,195,180,ID_WINDOW);
+        for(const auto& choice:lowSpec::windowChoices) {
+            const std::wstring label=choice.width?std::to_wstring(choice.width)+L" x "+std::to_wstring(choice.height):L"Segun perfil";
+            SendMessageW(windowSelector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(label.c_str()));
+        }
+        SendMessageW(windowSelector,CB_SETCURSEL,prefs.window,0);
         updateSummary();
         MEMORYSTATUSEX memory{}; memory.dwLength=sizeof(memory);
         const std::uint64_t ram=GlobalMemoryStatusEx(&memory)?memory.ullTotalPhys/(1024ull*1024ull):0;
@@ -149,10 +161,10 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         recommendedProfile=lowSpec::recommendProfile(ram,info.dwNumberOfProcessors);
         std::wstring advice=(ram?std::to_wstring(ram)+L" MiB":L"RAM desconocida");
         advice+=L" | "+std::to_wstring(info.dwNumberOfProcessors)+L" hilos\r\nSugerido: "+widen(lowSpec::profiles[recommendedProfile].name);
-        control(hwnd,L"STATIC",advice.c_str(),0,25,402,282,49);
-        control(hwnd,L"BUTTON",L"Usar sugerido",BS_PUSHBUTTON|WS_TABSTOP,309,405,116,38,ID_RECOMMEND);
-        play=control(hwnd,L"BUTTON",L"JUGAR",BS_DEFPUSHBUTTON|WS_TABSTOP,25,457,400,46,ID_PLAY);
-        status=control(hwnd,L"STATIC",L"Tus mundos y cuentas se conservan.",0,25,515,400,25);
+        control(hwnd,L"STATIC",advice.c_str(),0,25,365,282,43);
+        control(hwnd,L"BUTTON",L"Usar sugerido",BS_PUSHBUTTON|WS_TABSTOP,309,365,116,38,ID_RECOMMEND);
+        play=control(hwnd,L"BUTTON",L"JUGAR",BS_DEFPUSHBUTTON|WS_TABSTOP,25,415,400,42,ID_PLAY);
+        status=control(hwnd,L"STATIC",L"Tus mundos y cuentas se conservan.",0,25,467,400,25);
         return 0;
     }
     case WM_CTLCOLORSTATIC:
@@ -162,11 +174,12 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_ERASEBKGND: { RECT r; GetClientRect(hwnd,&r); FillRect(reinterpret_cast<HDC>(wp),&r,background); return 1; }
     case WM_COMMAND:
         if(LOWORD(wp)==ID_PROFILE && HIWORD(wp)==CBN_SELCHANGE) updateSummary();
-        if(LOWORD(wp)==ID_DISTANCE && HIWORD(wp)==CBN_SELCHANGE) updateSummary();
+        if((LOWORD(wp)==ID_DISTANCE || LOWORD(wp)==ID_WINDOW) && HIWORD(wp)==CBN_SELCHANGE) updateSummary();
         if(LOWORD(wp)==ID_PERFORMANCE && HIWORD(wp)==BN_CLICKED) updateSummary();
         if(LOWORD(wp)==ID_RECOMMEND && HIWORD(wp)==BN_CLICKED) {
             SendMessageW(selector,CB_SETCURSEL,recommendedProfile,0);
             SendMessageW(distanceSelector,CB_SETCURSEL,0,0);
+            SendMessageW(windowSelector,CB_SETCURSEL,0,0);
             // A conservative recommendation never turns on experimental paths.
             SendMessageW(nativeGui,BM_SETCHECK,BST_UNCHECKED,0);
             SendMessageW(greedy,BM_SETCHECK,BST_UNCHECKED,0);
@@ -194,10 +207,11 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
 int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR args,int show) {
     if (args && std::string(args)=="--self-test") {
         std::stringstream saved;
-        lowSpec::Preferences p{3,true,false,true,false,48};
+        lowSpec::Preferences p{3,true,false,true,false,48,1};
         lowSpec::writePreferences(saved,p);
         const auto q=lowSpec::readPreferences(saved);
-        return q.profile==3 && q.nativeGui && !q.greedy && q.capture && !q.performance && q.distance==48 &&
+        return q.profile==3 && q.nativeGui && !q.greedy && q.capture && !q.performance && q.distance==48 && q.window==1 &&
+            lowSpec::effectiveWindow(lowSpec::profiles[3],q.window).width==320 &&
             lowSpec::effectiveProfile(lowSpec::profiles[3],q.distance).distance==48 &&
             lowSpec::recommendProfile(512,2)==3 &&
             lowSpec::profileOptions(lowSpec::profiles[3]).at("fpsLimit")=="2" ? 0 : 1;
@@ -208,7 +222,7 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR args,int show) {
     if (GetLastError() == ERROR_ALREADY_EXISTS) { CloseHandle(mutex); return 1; }
     WNDCLASSW wc{}; wc.lpfnWndProc=wndProc; wc.hInstance=instance; wc.lpszClassName=L"OptiCraftLowSpecLauncher"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     if(!RegisterClassW(&wc)) { CloseHandle(mutex); return 1; }
-    RECT r{0,0,450,556}; AdjustWindowRect(&r,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,FALSE);
+    RECT r{0,0,450,500}; AdjustWindowRect(&r,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,FALSE);
     HWND w=CreateWindowExW(0,wc.lpszClassName,L"OptiCraft Lite",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
     if(!w) { CloseHandle(mutex); return 1; }
     ShowWindow(w,show); MSG msg; int result; while((result=GetMessageW(&msg,nullptr,0,0))>0) { if(!IsDialogMessageW(w,&msg)) { TranslateMessage(&msg); DispatchMessageW(&msg); } }

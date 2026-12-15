@@ -50,3 +50,7 @@ La compactación de caras supervivientes agrupa los memmove por rachas contiguas
 ## Cambios v0.11
 
 La distancia del perfil es configurable (32/48/64 bloques) sin cambiar resolución, presupuesto D3D9 ni radios de retención de chunks. La cuadrícula gráfica pasa entre 125, 245 y 405 secciones según el ajuste; el valor por defecto sigue siendo el del perfil. En D3D9 los tiles repetibles de 16 píxeles de ancho y formato BGRA32 se copian por filas respetando pitch; en el resto de tamaños se calculan los 16 offsets horizontales una vez antes del bucle. ARGB4444 conserva la expansión de nibbles y todos los formatos conservan las coordenadas de nearest-neighbour originales. El número de copias de 4 bytes baja de 256 a 16 copias de 64 bytes en la ruta rápida (comparación de código, no tiempo medido).
+
+## Cambios v0.12
+
+El launcher aplica ventana inicial y distancia independientemente mediante preferencias compatibles hacia atrás. El framebuffer PS2/PSP mantiene su política anterior. El backend de tiles repetibles mantiene un índice de 256 enteros (1 KiB en x86) para el último atlas solicitado: en el mismo atlas evita recorrer hasta 256 registros y consulta el mapa por ID; al cambiar de atlas reconstruye el índice. Borrado de hijos/padres y limpieza global invalidan entradas; las actualizaciones dirty se conservan. Un cambio frecuente entre atlas puede no mejorar el rendimiento. No se han medido tiempos ni FPS de esta revisión.

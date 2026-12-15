@@ -22,6 +22,20 @@ namespace
 // surfaces are refreshed in place when level zero of the atlas is updated.
 struct RepeatTile { int atlas; int tile; bool dirty; };
 std::unordered_map<int,RepeatTile> g_repeatTiles;
+// A fixed index for the most recently requested atlas. The map remains the
+// owner of child records and handles alternate atlases and dirty updates.
+int g_repeatLookupAtlas=0;
+std::array<int,256> g_repeatLookup{};
+void selectRepeatAtlas(int atlas) {
+    if(g_repeatLookupAtlas==atlas)return;
+    g_repeatLookupAtlas=atlas;
+    g_repeatLookup.fill(0);
+    for(const auto& pair:g_repeatTiles)
+        if(pair.second.atlas==atlas)g_repeatLookup[static_cast<std::size_t>(pair.second.tile)]=pair.first;
+}
+void forgetRepeatLookup(const RepeatTile& child) {
+    if(child.atlas==g_repeatLookupAtlas)g_repeatLookup[static_cast<std::size_t>(child.tile)]=0;
+}
 constexpr int kRepeatSize=16;
 constexpr std::size_t kMaxRepeatTiles=256;
 struct RepeatSampler {
@@ -119,8 +133,14 @@ int pcD3D9RepeatTileTexture(int atlas,int tile)
     auto& state=pcD3D9State();
     const auto source=state.textures.find(atlas);
     if(source==state.textures.end()||!source->second.texture||source->second.maxLevel!=0||source->second.blur||source->second.clamp)return 0;
-    for(auto& pair:g_repeatTiles)if(pair.second.atlas==atlas&&pair.second.tile==tile)
-        return !pair.second.dirty||refreshRepeatTile(pair.first,pair.second)?pair.first:0;
+    selectRepeatAtlas(atlas);
+    const auto slot=static_cast<std::size_t>(tile);
+    if(const int cached=g_repeatLookup[slot]) {
+        const auto existing=g_repeatTiles.find(cached);
+        if(existing!=g_repeatTiles.end())
+            return !existing->second.dirty||refreshRepeatTile(cached,existing->second)?cached:0;
+        g_repeatLookup[slot]=0;
+    }
     if(g_repeatTiles.size()>=kMaxRepeatTiles)return 0;
     PcD3D9TextureRecord record;
     record.width=kRepeatSize;record.height=kRepeatSize;record.maxLevel=0;
@@ -129,6 +149,7 @@ int pcD3D9RepeatTileTexture(int atlas,int tile)
     const int id=state.nextTextureId++;
     state.textures.emplace(id,std::move(record));
     g_repeatTiles.emplace(id,RepeatTile{atlas,tile,false});
+    g_repeatLookup[slot]=id;
     return id;
 }
 
@@ -160,6 +181,8 @@ void pcD3D9ClearTextures()
 {
     setRepeatSampler(false);
     g_repeatTiles.clear();
+    g_repeatLookupAtlas=0;
+    g_repeatLookup.fill(0);
     auto& state = pcD3D9State();
     state.textures.clear();
     state.boundTextureIds = {{0, 0}};
@@ -252,8 +275,8 @@ void renderDeleteTextures(int count, const int* textures)
         const int id = textures[i];
         std::vector<int> children;
         for(auto it=g_repeatTiles.begin();it!=g_repeatTiles.end();){
-            if(it->second.atlas==id){children.push_back(it->first);it=g_repeatTiles.erase(it);}
-            else if(it->first==id)it=g_repeatTiles.erase(it);
+            if(it->second.atlas==id){children.push_back(it->first);forgetRepeatLookup(it->second);it=g_repeatTiles.erase(it);}
+            else if(it->first==id){forgetRepeatLookup(it->second);it=g_repeatTiles.erase(it);}
             else ++it;
         }
         if(!children.empty())renderDeleteTextures(static_cast<int>(children.size()),children.data());
@@ -265,10 +288,9 @@ void renderDeleteTextures(int count, const int* textures)
                 state.boundTextureIds[static_cast<std::size_t>(stage)] = 0;
                 state.boundTextures[static_cast<std::size_t>(stage)] = nullptr;
                 state.appliedTextures[static_cast<std::size_t>(stage)] = nullptr;
-                state.appliedTextureValid[static_cast<std::size_t>(stage)] = true;
+                state.appliedTextureValid[static_cast<std::size_t>(stage)] = false;
                 pcD3D9MarkDrawStateDirty();
-                if (IDirect3DDevice9* device = pcD3D9Device())
-                    device->SetTexture(stage, nullptr);
+                pcD3D9BindTextureStage(stage);
             }
         }
         state.textures.erase(id);

@@ -2,6 +2,13 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.12.0 — ventana configurable y búsqueda de texturas
+
+- Launcher: seis tamaños de ventana más valor de perfil; conserva preferencias anteriores, distribuye controles en una ventana de menor altura y restaura ajustes de perfil con Usar sugerido.
+- D3D9 greedy: índice directo de 256 IDs para el atlas activo, con invalidación al borrar y limpiar texturas. Desvinculación fallida al borrar una textura se reintenta mediante la caché de estado.
+- Windows x86: CI automática filtrada por rutas y cancelación de ejecuciones antiguas; continúa generando paquetes sin assets. Corregida la ruta del script PSP en CI y su raíz de fuentes; port aún sin certificar.
+- Pruebas dirigidas: 2/2 Release y 2/2 ASan/UBSan; 1.792 configuraciones y pruebas mock de múltiples atlas, límite de 256 tiles, borrado, reintento y recreación. Sin nueva prueba física.
+
 ## 0.11.0 — distancia personalizada y copia de texturas
 
 - Launcher: selección de distancia de visión independiente (según perfil, 32, 48 o 64 bloques), con persistencia compatible con preferencias anteriores y resumen efectivo.

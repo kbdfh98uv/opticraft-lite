@@ -2,7 +2,7 @@
 
 Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orientado a PC de bajos recursos. Motor nativo C/C++, experiencia de juego clásica, Direct3D 9 de función fija y launcher Win32 ligero. No necesita JVM para ejecutarse.
 
-**Estado: v0.11.0 en desarrollo.** Existe una ejecución Windows de v0.7.0 registrada por el usuario; la v0.11.0 tiene pruebas portables, pero aún no está certificada en Windows ni en el hardware objetivo.
+**Estado: v0.12.0 en desarrollo.** Existe una ejecución Windows de v0.7.0 registrada por el usuario; la v0.12.0 tiene pruebas portables, pero aún no está certificada en Windows ni en el hardware objetivo.
 
 ## Perfiles
 
@@ -13,7 +13,7 @@ Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orient
 | PS2 | 640×360 | 32 | 125 | No | 3 MiB |
 | PSP extremo | 480×272 | 32 | 125 | No | 1 MiB |
 
-PS2 y PSP son nombres de perfiles de PC, no emuladores. Los cuatro perfiles usan el modo de 40 FPS por defecto; el launcher permite elegir el modo Rendimiento del motor sin esa espera específica, desactivan AA y luz dinámica. El launcher muestra una sugerencia conservadora basada en RAM física y procesadores lógicos, sin medir la GPU. La distancia de visión se puede ajustar independientemente entre 32, 48 y 64 bloques (la tabla indica los valores de perfil por defecto). Greedy meshing e interfaz nativa son opciones experimentales independientes en los perfiles extremos. El modo Legacy original también modifica aspectos de la simulación y generación local: usar copias de los mundos al probar.
+PS2 y PSP son nombres de perfiles de PC, no emuladores. Los cuatro perfiles usan el modo de 40 FPS por defecto; el launcher permite elegir el modo Rendimiento del motor sin esa espera específica, desactivan AA y luz dinámica. El launcher muestra una sugerencia conservadora basada en RAM física y procesadores lógicos, sin medir la GPU. La distancia de visión se puede ajustar independientemente entre 32, 48 y 64 bloques (la tabla indica los valores de perfil por defecto). La ventana inicial también admite tamaños independientes de 320×240 a 1280×720; no cambia los topes internos de PS2/PSP. Greedy meshing e interfaz nativa son opciones experimentales independientes en los perfiles extremos. El modo Legacy original también modifica aspectos de la simulación y generación local: usar copias de los mundos al probar.
 
 ## Compilar y jugar
 

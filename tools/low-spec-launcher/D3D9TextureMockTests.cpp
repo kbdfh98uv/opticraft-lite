@@ -63,7 +63,23 @@ int main(){
     device.rejectCompact=true;check(dx::renderTextureBeginUpload(10,256,256,0,false,false,true,false));dx::renderTextureImageRgba(0,256,256,atlas.data());
     check(pcD3D9LookupTexture(child)==repeat&&tile[0]==255&&tile[1]==16&&tile[2]==32&&tile[3]==255);
     device.rejectAll=true;check(!pcD3D9RepeatTileTexture(10,19));device.rejectAll=false;
-    int parent=10;dx::renderDeleteTextures(1,&parent);check(!pcD3D9LookupTexture(child)&&!pcD3D9LookupTexture(parent));
+    check(dx::renderTextureBeginUpload(11,256,256,0,false,false,true,false));dx::renderTextureImageRgba(0,256,256,atlas.data());
+    const int other=pcD3D9RepeatTileTexture(11,18);check(other&&other!=child);
+    for(int i=0;i<512;++i){check(pcD3D9RepeatTileTexture(10,18)==child);check(pcD3D9RepeatTileTexture(11,18)==other);}
+    std::vector<int> ids;
+    for(int i=0;i<256;++i){if(i==18)continue;if(ids.size()==254)break;const int id=pcD3D9RepeatTileTexture(10,i);check(id);ids.push_back(id);}
+    check(ids.size()==254);check(!pcD3D9RepeatTileTexture(10,255));
+    for(int i=0;i<254;++i)check(pcD3D9RepeatTileTexture(10,i<18?i:i+1)==ids[static_cast<std::size_t>(i)]);
+    dx::renderBindTexture(child);device.rejectBind=true;dx::renderDeleteTextures(1,&child);
+    check(!pcD3D9LookupTexture(child)&&!state.appliedTextureValid[0]);
+    device.rejectBind=false;pcD3D9BindTextureStage(0);check(state.appliedTextureValid[0]&&!device.textureStages[0]);
+    const int replacement=pcD3D9RepeatTileTexture(10,18);check(replacement&&replacement!=child);
+    int parent=10;dx::renderDeleteTextures(1,&parent);check(!pcD3D9LookupTexture(replacement)&&!pcD3D9LookupTexture(parent));
+    for(int id:ids)check(!pcD3D9LookupTexture(id));
+    check(pcD3D9RepeatTileTexture(11,18)==other);
+    pcD3D9ClearTextures();check(!pcD3D9LookupTexture(other));
+    check(dx::renderTextureBeginUpload(11,256,256,0,false,false,true,false));dx::renderTextureImageRgba(0,256,256,atlas.data());
+    const int afterClear=pcD3D9RepeatTileTexture(11,18);check(afterClear&&afterClear!=other);
     unsetenv("OPTICRAFT_D3D9_GREEDY");
     device.rejectBind=true;pcD3D9ClearTextures();check(!state.appliedTextureValid[0]&&!state.appliedTextureValid[1]);
     device.rejectBind=false;pcD3D9BindTextureStage(0);pcD3D9BindTextureStage(1);check(state.appliedTextureValid[0]&&state.appliedTextureValid[1]);

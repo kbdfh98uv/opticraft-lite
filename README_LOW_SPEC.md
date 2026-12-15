@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.11.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.12.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 
@@ -71,7 +71,7 @@ El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BU
 
 ## 4. Arranque y diagnóstico
 
-En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. No abrirlo mientras el juego esté en ejecución. Al pulsar JUGAR se guardan el perfil, la distancia personalizada y las cuatro casillas locales (GUI nativa, greedy, captura y Rendimiento); las preferencias antiguas con solo un número o las cuatro casillas se siguen leyendo. Distancia de visión permite usar el valor del perfil o elegir 32, 48 o 64 bloques independientemente de la resolución. Aumentarla puede reducir FPS y aumentar RAM; no modifica la ventana de retención de red. El modo Rendimiento usa fpsLimit=0 del motor: elimina la espera específica del modo 40 FPS, pero no garantiza FPS ilimitados. La captura puede sobrescribir el CSV anterior: el launcher pide confirmación si ya existe. Guardar una copia antes de jugar. Usar sugerido selecciona un perfil según RAM física y procesadores lógicos y restablece la distancia del perfil, desactiva greedy, GUI nativa y modo Rendimiento; no modifica archivos hasta pulsar JUGAR. No es un benchmark de GPU ni una garantía de FPS. Para probar D3D9 sin cargar un mundo, desde raíz:
+En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. No abrirlo mientras el juego esté en ejecución. Al pulsar JUGAR se guardan el perfil, la distancia personalizada, la ventana inicial y las cuatro casillas locales (GUI nativa, greedy, captura y Rendimiento); las preferencias antiguas con solo un número o las cuatro casillas se siguen leyendo. Distancia de visión permite usar el valor del perfil o elegir 32, 48 o 64 bloques independientemente de la resolución. Aumentarla puede reducir FPS y aumentar RAM; no modifica la ventana de retención de red. Ventana inicial: según perfil, 320×240, 480×272, 640×360, 800×450, 960×540 o 1280×720. Es el tamaño solicitado a la ventana, no un nuevo tope de framebuffer; PS2/PSP conservan sus límites y 320×240 puede dificultar la lectura de la interfaz. El modo Rendimiento usa fpsLimit=0 del motor: elimina la espera específica del modo 40 FPS, pero no garantiza FPS ilimitados. La captura puede sobrescribir el CSV anterior: el launcher pide confirmación si ya existe. Guardar una copia antes de jugar. Usar sugerido selecciona un perfil según RAM física y procesadores lógicos y restablece la distancia y ventana del perfil, desactiva greedy, GUI nativa y modo Rendimiento; no modifica archivos hasta pulsar JUGAR. No es un benchmark de GPU ni una garantía de FPS. Para probar D3D9 sin cargar un mundo, desde raíz:
 
 ```powershell
 .\VERIFY-D3D9.bat
@@ -81,7 +81,7 @@ El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabili
 
 ## 5. GitHub Actions
 
-[LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) es manual (Run workflow). Restaura dependencias, compila, ejecuta CTest y comprueba carga de ambos EXE con --help y --self-test; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
+[LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en main cuando cambian fuentes o archivos de compilación relevantes, y también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio privado. Restaura dependencias, compila, ejecuta CTest y comprueba carga de ambos EXE con --help y --self-test; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
 
 ## 6. Datos personales
 

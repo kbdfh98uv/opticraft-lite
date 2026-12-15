@@ -21,10 +21,24 @@ inline Profile effectiveProfile(Profile p, int distance) {
     if (validDistance(distance) && distance!=0) p.distance=distance;
     return p;
 }
+struct WindowChoice { int width, height; };
+inline constexpr std::array<WindowChoice,7> windowChoices{{
+    {0,0},{320,240},{480,272},{640,360},{800,450},{960,540},{1280,720}
+}};
+inline constexpr bool validWindowChoice(int value) {
+    return value>=0 && value<static_cast<int>(windowChoices.size());
+}
+inline Profile effectiveWindow(Profile p, int choice) {
+    if (validWindowChoice(choice) && choice!=0) {
+        p.width=windowChoices[choice].width; p.height=windowChoices[choice].height;
+    }
+    return p;
+}
 struct Preferences {
     int profile = 1;
     bool nativeGui = false, greedy = false, capture = false, performance = false;
     int distance = 0;
+    int window = 0;
 };
 inline Preferences readPreferences(std::istream& in) {
     Preferences p;
@@ -36,13 +50,17 @@ inline Preferences readPreferences(std::istream& in) {
         (c == 0 || c == 1) && (f == 0 || f == 1)) {
         p.nativeGui = g != 0; p.greedy = m != 0; p.capture = c != 0; p.performance = f != 0;
         int distance;
-        if (in >> distance && validDistance(distance)) p.distance=distance;
+        if (in >> distance && validDistance(distance)) {
+            p.distance=distance;
+            int window;
+            if (in >> window && validWindowChoice(window)) p.window=window;
+        }
     }
     return p;
 }
 inline void writePreferences(std::ostream& out, const Preferences& p) {
     out << p.profile << ' ' << int(p.nativeGui) << ' ' << int(p.greedy) << ' '
-        << int(p.capture) << ' ' << int(p.performance) << ' ' << p.distance << '\n';
+        << int(p.capture) << ' ' << int(p.performance) << ' ' << p.distance << ' ' << p.window << '\n';
 }
 using Options = std::map<std::string, std::string>;
 inline Options profileOptions(const Profile& p, bool performance = false) {

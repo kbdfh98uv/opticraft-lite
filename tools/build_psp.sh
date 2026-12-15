@@ -5,7 +5,7 @@ export PSPDEV=/usr/local/pspdev
 export PATH="$PSPDEV/bin:$PATH"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SRC_DIR="${SCRIPT_DIR}"
+SRC_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 # If running under WSL with sources on a Windows drive (/mnt/c/...),
 # building in native Linux storage (/tmp or ~/.cache) avoids 9P filesystem latency

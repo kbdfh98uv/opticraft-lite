@@ -36,6 +36,10 @@ La CI portable de v0.9 (run 49578509817) terminó correctamente. En v0.10 se eje
 
 La CI portable v0.10 (run 49580954178) terminó correctamente; el build heredado PSP volvió a fallar y el build general todavía figuraba pendiente al consultarlo. Se añadieron dos pruebas CTest Release y se ejecutaron localmente: 256 configuraciones de preferencias y 324 comparaciones de copia de tiles contra referencia, incluyendo formatos 16/32 bits, tamaños hasta 1024 por eje, padding y entradas inválidas. No se ha recompilado el launcher Win32 ni se ha ejecutado el juego de esta revisión; no se afirman mejoras de FPS. El helper de copia se verifica independientemente y el backend real PcD3D9Textures.cpp pasó el test de integración con dispositivo D3D9 simulado, incluyendo la actualización de tiles y fallback de formato. Los tres targets dirigidos (preferencias, copia y backend mock) pasaron 3/3 tanto en Release como con ASan/UBSan. No se ha ejecutado el conjunto completo de v0.11 en esta sesión.
 
+### v0.12 — validación dirigida
+
+La CI portable v0.11 (run 49583519187) terminó correctamente. Se ejecutaron localmente 2/2 targets Release y 2/2 ASan/UBSan: preferencias (1.792 combinaciones de perfil, flags, distancia y ventana, además de archivos antiguos e inválidos) y backend D3D9 mock (alternancia de atlas, límite de 256 hijos, borrado/recreación, limpieza, desvinculación fallida y reintento). No se ha ejecutado el conjunto completo v0.12 aquí ni compilado Win32. El cambio de búsqueda es algorítmico, no un benchmark de FPS. El fallo de CI PSP v0.11 se debía a bash ./build_psp.sh inexistente en raíz; se corrigió la invocación y la raíz de fuentes, falta probar el toolchain real. La CI Windows automática se limita a rutas relevantes; sin garantía de ejecutables hasta que termine correctamente.
+
 ## Reproducir pruebas
 
 Desde raíz, con Python y CMake:
@@ -55,7 +59,7 @@ En Windows usar py -3 si python3 no existe. Los mocks D3D9 solo se construyen fu
 
 ## Medición física
 
-1. Construir v0.11 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
+1. Construir v0.12 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
 2. Mundo nuevo y copia de mundo existente: caminar cinco minutos, cargar chunks, romper y colocar bloques, revisar iluminación y animaciones, guardar/recargar, redimensionar y minimizar/restaurar. Repetir opciones experimentales por separado y juntas.
 3. LAN entre dos clientes, servidor Java compatible, cuenta Microsoft propia, reconexión, chat, bloques y chunks. Nunca registrar tokens.
 4. Mismo equipo, semilla, recorrido y duración para cada perfil. Calentamiento 60 s, medición 120 s. Activar la captura desde el launcher: low-spec-perf.csv junto al EXE, sobrescrito por captura, máximo 30 minutos. Mide intervalos de intentos de presentación, errores, backbuffer y memoria del proceso muestreada cada segundo; no GPU time, VRAM ni RAM total. Guardar cada CSV por separado.
@@ -71,7 +75,7 @@ Registrar CPU, GPU, driver, RAM física, Windows, perfil, resolución y flags. P
 
 | Área | Estado / acción |
 |---|---|
-| Build v0.11 Windows y CI | Ejecutar y comprobar artefactos |
+| Build v0.12 Windows y CI | Ejecutar y comprobar artefactos |
 | CPU y terreno | Medir generación, iluminación y reconstrucción; atacar tirones según perfiles |
 | Memoria | Medir chunks, cachés, texturas y uso total del sistema |
 | GPU | Medir lotes, estados redundantes y coste real de greedy |
