@@ -4,9 +4,17 @@
 #include "pc/render/d3d9/PcD3D9LowSpecPolicy.h"
 #include "net/minecraft/src/GameResources.h"
 #include <windows.h>
+#if defined(PC_RETRO_XP_PROBE)
+#include "pc/win32/RetroMemoryWin.h"
+#else
 #include <psapi.h>
+#endif
 #include <chrono>
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+#include "pc/win32/RetroAnsiIo.h"
+#else
 #include <filesystem>
+#endif
 #include <fstream>
 #include <cstdlib>
 #include <cstring>
@@ -27,7 +35,13 @@ public:
     Recorder() {
         if (!flag("OPTICRAFT_LOW_SPEC_CAPTURE")) return;
         try {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+            const auto path=retroAnsi::join(GameResources::getExeDir(),"low-spec-perf.csv");
+            if(!retroAnsi::validPath(path)) return;
+            output.open(path,std::ios::trunc);
+#else
             output.open(std::filesystem::path(GameResources::getExeDir())/"low-spec-perf.csv",std::ios::trunc);
+#endif
             if (!output) return;
             profile=d3d9low::activeProfile(); nativeGui=flag("OPTICRAFT_D3D9_NATIVE_GUI"); greedy=flag("OPTICRAFT_D3D9_GREEDY");
             output << "elapsed_us,interval_us,present_ok,working_set_bytes,private_bytes,backbuffer_width,backbuffer_height,profile,native_gui_requested,greedy_requested\n";
@@ -44,11 +58,16 @@ public:
         std::int64_t ws=-1,priv=-1;
         const bool sample=sampleDue(elapsed,lastSample);
         if (sample) {
+#if defined(PC_RETRO_XP_PROBE)
+            const auto memory=retroWinMemory::process();
+            ws=memory.workingSet; priv=memory.privateBytes;
+#else
             PROCESS_MEMORY_COUNTERS_EX counters{}; counters.cb=sizeof(counters);
             if (GetProcessMemoryInfo(GetCurrentProcess(),reinterpret_cast<PROCESS_MEMORY_COUNTERS*>(&counters),sizeof(counters))) {
                 ws=static_cast<std::int64_t>(counters.WorkingSetSize);
                 priv=static_cast<std::int64_t>(counters.PrivateUsage);
             }
+#endif
             lastSample=elapsed;
         }
         output << elapsed << ',' << interval << ',' << (ok?1:0) << ',' << ws << ',' << priv << ',' << w << ',' << h << ',' << profile << ',' << nativeGui << ',' << greedy << '\n';

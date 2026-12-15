@@ -138,7 +138,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
 #if defined(PC_RETRO_XP_PROBE)
         control(hwnd,L"STATIC",L"XP experimental | Sin audio/mando | D3D9",0,25,50,420,24);
 #else
-        control(hwnd,L"STATIC",L"v0.13.4  |  DirectX 9  |  x86 / SSE2",0,25,50,420,24);
+        control(hwnd,L"STATIC",L"v0.13.5  |  DirectX 9  |  x86 / SSE2",0,25,50,420,24);
 #endif
         control(hwnd,L"STATIC",L"Nivel de optimizacion",0,25,76,410,22);
         selector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,25,100,400,170,ID_PROFILE);

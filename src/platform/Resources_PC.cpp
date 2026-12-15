@@ -2,9 +2,14 @@
 #include "platform/storage/AssetPak.h"
 
 #include <cstdlib>
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+#include "pc/win32/RetroAnsiIo.h"
+#else
 #include <filesystem>
+#endif
 #include <fstream>
-#if defined(_WIN32)
+#include <stdexcept>
+#if defined(_WIN32) && !defined(OPTICRAFT_RETRO_ANSI_IO)
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -18,6 +23,11 @@
 std::string PlatformResources::baseDir()
 {
     // The executable's own directory — what SDL_GetBasePath used to report.
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    const auto dir=retroAnsi::executableDirectory();
+    if(dir.empty()) throw std::runtime_error("Retro: use a local ASCII installation path shorter than MAX_PATH");
+    return dir;
+#else
 #if defined(_WIN32)
     wchar_t buffer[MAX_PATH];
     const DWORD length = GetModuleFileNameW(nullptr, buffer, MAX_PATH);
@@ -41,16 +51,25 @@ std::string PlatformResources::baseDir()
         return exe.parent_path().lexically_normal().string();
 #endif
     return std::filesystem::current_path().string();
+#endif
 }
 
 std::string PlatformResources::assetsDir()
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::join(baseDir(),"assets");
+#else
     return (std::filesystem::path(baseDir()) / "assets").string();
+#endif
 }
 
 std::string PlatformResources::audioDir()
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::join(baseDir(),"resources");
+#else
     return (std::filesystem::path(baseDir()) / "resources").string();
+#endif
 }
 
 std::string PlatformResources::resolveExisting(const std::string& path)
@@ -66,6 +85,9 @@ std::string PlatformResources::resolveExisting(const std::string& path)
     else
         resolved = baseDir() + "/" + path;
 
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    if (!retroAnsi::validPath(resolved)) return {};
+#endif
     std::ifstream file(resolved, std::ios::binary);
     return file.good() ? resolved : std::string();
 }
@@ -82,6 +104,9 @@ long PlatformResources::fileSize(const std::string& path)
 {
     if (AssetPak::isPakPath(path))
         return AssetPak::size(AssetPak::keyOf(path));
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    if (!retroAnsi::validPath(path)) return -1L;
+#endif
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     return file ? static_cast<long>(file.tellg()) : -1L;
 }

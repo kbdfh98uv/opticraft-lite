@@ -16,6 +16,10 @@
 #include "pc/render/d3d9/PcD3D9LowSpecPolicy.h"
 #include "platform/Log.h"
 
+#if defined(PC_RETRO_XP_PROBE)
+#include "pc/win32/RetroMemoryWin.h"
+#endif
+
 namespace
 {
 GLFWwindow* g_window = nullptr;
@@ -228,7 +232,13 @@ bool pcD3D9Initialize(GLFWwindow* window, int requestedSamples)
     if (hwnd == nullptr)
         return false;
 
+#if defined(PC_RETRO_XP_PROBE)
+    using CreateD3D9=IDirect3D9* (WINAPI*)(UINT);
+    static const auto create=retroWinMemory::loadSystemFunction<CreateD3D9>("d3d9.dll","Direct3DCreate9");
+    g_d3d=create?create(D3D_SDK_VERSION):nullptr;
+#else
     g_d3d = Direct3DCreate9(D3D_SDK_VERSION);
+#endif
     if (g_d3d == nullptr)
         return false;
 

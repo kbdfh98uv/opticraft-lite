@@ -3,7 +3,11 @@
 #include "platform/storage/PakStorage.h"
 #include "platform/storage/PathUtils.h"
 
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+#include "pc/win32/RetroAnsiIo.h"
+#else
 #include <filesystem>
+#endif
 #include <fstream>
 
 // "pak://" paths are the mounted assets.pak (read-only; see PakStorage), so a
@@ -15,8 +19,12 @@ bool exists(const std::string& path)
 {
     if (AssetPak::isPakPath(path))
         return PakStorage::exists(path);
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::exists(path);
+#else
     std::error_code ec;
     return std::filesystem::exists(path, ec);
+#endif
 }
 
 bool mkdirs(const std::string& path)
@@ -24,34 +32,56 @@ bool mkdirs(const std::string& path)
     // Nothing to create inside the pak; the directory is there if entries are.
     if (AssetPak::isPakPath(path))
         return PakStorage::isDirectory(path);
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::mkdirs(path);
+#else
     std::error_code ec;
     if (path.empty())
         return false;
     if (std::filesystem::exists(path, ec))
         return true;
     return std::filesystem::create_directories(path, ec) || std::filesystem::exists(path, ec);
+#endif
 }
 
 bool removeFile(const std::string& path)
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::remove(path);
+#else
     std::error_code ec;
     return std::filesystem::remove(path, ec);
+#endif
 }
 
 bool renameFile(const std::string& from, const std::string& to)
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::rename(from,to);
+#else
     std::error_code ec;
     std::filesystem::rename(from, to, ec);
     return !ec;
+#endif
 }
 
-bool supportsAtomicRename() { return true; }
+bool supportsAtomicRename() {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    // MoveFileA does not atomically replace existing names.
+    return false;
+#else
+    return true;
+#endif
+}
 bool supportsSessionLocks() { return true; }
 
 bool readFile(const std::string& path, std::vector<unsigned char>& out)
 {
     if (AssetPak::isPakPath(path))
         return PakStorage::readFile(path, out);
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    if(!retroAnsi::validPath(path)) return false;
+#endif
     std::ifstream file(path, std::ios::binary);
     if (!file)
         return false;
@@ -68,6 +98,9 @@ bool readFile(const std::string& path, std::vector<unsigned char>& out)
 
 bool writeFile(const std::string& path, const void* data, std::size_t length)
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    if(!retroAnsi::validPath(path)) return false;
+#endif
     const std::string parentDir = parent(path);
     if (!parentDir.empty() && !mkdirs(parentDir))
         return false;
@@ -81,6 +114,9 @@ bool writeFile(const std::string& path, const void* data, std::size_t length)
 
 bool appendFile(const std::string& path, const void* data, std::size_t length)
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    if(!retroAnsi::validPath(path)) return false;
+#endif
     const std::string parentDir = parent(path);
     if (!parentDir.empty() && !mkdirs(parentDir))
         return false;
@@ -94,6 +130,9 @@ bool appendFile(const std::string& path, const void* data, std::size_t length)
 
 bool writeStreaming(const std::string& path, const std::function<int(void* buffer, std::size_t maxLen)>& readChunk)
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    if(!retroAnsi::validPath(path)) return false;
+#endif
     const std::string parentDir = parent(path);
     if (!parentDir.empty() && !mkdirs(parentDir))
         return false;
@@ -129,15 +168,22 @@ std::int64_t getFileSize(const std::string& path)
 {
     if (AssetPak::isPakPath(path))
         return PakStorage::fileSize(path);
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::fileSize(path);
+#else
     std::error_code ec;
     const std::uintmax_t size = std::filesystem::file_size(path, ec);
     return ec ? -1 : static_cast<std::int64_t>(size);
+#endif
 }
 
 bool readFileRange(const std::string& path, std::size_t offset, void* out, std::size_t length)
 {
     if (AssetPak::isPakPath(path))
         return PakStorage::readFileRange(path, offset, out, length);
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    if(!retroAnsi::validPath(path)) return false;
+#endif
     std::ifstream file(path, std::ios::binary);
     if (!file)
         return false;
@@ -150,8 +196,12 @@ bool pathIsDirectory(const std::string& path)
 {
     if (AssetPak::isPakPath(path))
         return PakStorage::isDirectory(path);
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::isDirectory(path);
+#else
     std::error_code ec;
     return std::filesystem::is_directory(path, ec);
+#endif
 }
 
 bool listPathEntries(const std::string& path, std::vector<std::string>& out)
@@ -159,6 +209,12 @@ bool listPathEntries(const std::string& path, std::vector<std::string>& out)
     if (AssetPak::isPakPath(path))
         return PakStorage::listEntries(path, out);
     out.clear();
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    std::vector<retroAnsi::Entry> entries;
+    if(!retroAnsi::list(path,entries)) return false;
+    for(const auto& entry:entries) out.push_back(entry.name);
+    return true;
+#else
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator(path, ec))
     {
@@ -167,6 +223,7 @@ bool listPathEntries(const std::string& path, std::vector<std::string>& out)
         out.push_back(entry.path().filename().string());
     }
     return !ec;
+#endif
 }
 
 bool listDirs(const std::string& path, std::vector<std::string>& out)
@@ -174,6 +231,12 @@ bool listDirs(const std::string& path, std::vector<std::string>& out)
     if (AssetPak::isPakPath(path))
         return PakStorage::listDirs(path, out);
     out.clear();
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    std::vector<retroAnsi::Entry> entries;
+    if(!retroAnsi::list(path,entries)) return false;
+    for(const auto& entry:entries) if(entry.directory) out.push_back(entry.name);
+    return true;
+#else
     std::error_code ec;
     for (const auto& entry : std::filesystem::directory_iterator(path, ec))
     {
@@ -183,5 +246,6 @@ bool listDirs(const std::string& path, std::vector<std::string>& out)
             out.push_back(entry.path().filename().string());
     }
     return !ec;
+#endif
 }
 }

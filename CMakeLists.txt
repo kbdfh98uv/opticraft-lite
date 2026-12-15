@@ -252,6 +252,10 @@ add_subdirectory(external/zlib EXCLUDE_FROM_ALL)
 # compilation for compatibility. This removes two large optional dependencies
 # while retaining the normal PC renderer, window/input and game logic.
 option(PC_RETRO_XP_PROBE "Experimental Windows XP x86 loader probe (no audio/gamepad)" OFF)
+option(PC_RETRO_WIN98_PROBE "Experimental Windows 98 SE ANSI I/O build" OFF)
+if(PC_RETRO_WIN98_PROBE AND NOT PC_RETRO_XP_PROBE)
+    message(FATAL_ERROR "Win98 probe requires the stripped PC_RETRO_XP_PROBE profile")
+endif()
 if(PC_RETRO_XP_PROBE)
     if(NOT WIN32 OR NOT PC_LEGACY_BUILD OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4 OR
        NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
@@ -508,11 +512,18 @@ target_link_libraries(OptiCraft PRIVATE
 
 if(PC_RETRO_XP_PROBE)
     target_compile_definitions(OptiCraft PRIVATE
-        PC_RETRO_XP_PROBE=1 OPTICRAFT_PC_NO_GAMEPAD=1 NO_SOUND=1
-        WINVER=0x0501 _WIN32_WINNT=0x0501 PSAPI_VERSION=1)
+        PC_RETRO_XP_PROBE=1 OPTICRAFT_PC_NO_GAMEPAD=1 NO_SOUND=1 PSAPI_VERSION=1)
     # Header only; the linked imports and real guest execution still must pass.
-    target_link_options(OptiCraft PRIVATE
-        -Wl,--major-subsystem-version,5,--minor-subsystem-version,1)
+    if(PC_RETRO_WIN98_PROBE)
+        target_compile_definitions(OptiCraft PRIVATE OPTICRAFT_RETRO_ANSI_IO=1
+            WINVER=0x0410 _WIN32_WINDOWS=0x0410 _WIN32_WINNT=0x0400)
+        target_link_options(OptiCraft PRIVATE
+            -Wl,--major-subsystem-version,4,--minor-subsystem-version,0)
+    else()
+        target_compile_definitions(OptiCraft PRIVATE WINVER=0x0501 _WIN32_WINNT=0x0501)
+        target_link_options(OptiCraft PRIVATE
+            -Wl,--major-subsystem-version,5,--minor-subsystem-version,1)
+    endif()
 endif()
 
 # Microsoft login: attach the vendored TLS transport to the desktop target.
@@ -534,7 +545,11 @@ if(WIN32)
         NOMINMAX
         WIN32_LEAN_AND_MEAN
     )
-    target_link_libraries(OptiCraft PRIVATE shell32 psapi d3d9 ws2_32)
+    if(PC_RETRO_XP_PROBE)
+        target_link_libraries(OptiCraft PRIVATE shell32 ws2_32)
+    else()
+        target_link_libraries(OptiCraft PRIVATE shell32 psapi d3d9 ws2_32)
+    endif()
 
     if(MSVC)
         target_compile_options(OptiCraft PRIVATE /MP /bigobj /utf-8)
@@ -589,7 +604,12 @@ foreach(config Debug Release RelWithDebInfo MinSizeRel)
     )
 endforeach()
 
-if(PC_RETRO_XP_PROBE)
+if(PC_RETRO_WIN98_PROBE)
+    set_target_properties(OptiCraft PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY_RELEASE
+        "${CMAKE_CURRENT_SOURCE_DIR}/bin/gcc32-retro-win98-probe"
+    )
+elseif(PC_RETRO_XP_PROBE)
     set_target_properties(OptiCraft PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY_RELEASE
         "${CMAKE_CURRENT_SOURCE_DIR}/bin/gcc32-retro-xp-probe"

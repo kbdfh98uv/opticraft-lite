@@ -10,6 +10,7 @@ setlocal enabledelayedexpansion
 cd /d "%~dp0\.."
 set "BUILD_PRESET=gcc32-legacy-release"
 if /I "%~1"=="retro-xp-probe" set "BUILD_PRESET=gcc32-retro-xp-probe"
+if /I "%~1"=="retro-win98-probe" set "BUILD_PRESET=gcc32-retro-win98-probe"
 
 set "CMAKE_EXE="
 for %%C in (

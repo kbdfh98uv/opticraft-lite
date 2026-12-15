@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.13.4. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.13.5. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 
@@ -89,8 +89,9 @@ El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabili
 ## 6. Windows retro (experimental)
 
 Consulta [plan y prueba de Windows antiguos](docs/WINDOWS_RETRO.md). El preset
-`gcc32-retro-xp-probe` es **separado, sin sonido ni mandos, no certificado**.
-No sustituye la compilación principal.
+`gcc32-retro-xp-probe` y `gcc32-retro-win98-probe` son **separados,
+sin sonido ni mandos, no certificados**. El de Win98 añade la capa ANSI
+y omite el launcher moderno. No sustituyen la compilación principal.
 
 ## 7. Datos personales
 

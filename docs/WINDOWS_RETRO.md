@@ -6,14 +6,13 @@ No confundir el perfil PC Legacy (GPU lenta y SSE2) con retrocompatibilidad del 
 | Sistema objetivo | Estrategia | Estado |
 | --- | --- | --- |
 | XP SP3 x86 | MinGW con CRT compatible, Win32 NT 5.1, D3D9; empezar sin audio/mando | Preset, backends ligeros y auditor |
-| 2000 SP4 x86 | Después de XP, retirar imports añadidos en XP y comprobar CRT/driver | Pendiente |
-| 98 SE/ME | Capa Win32 ANSI, rutas y reloj antiguos, ventana/entrada sin GLFW moderno; D3D9 si el driver realmente lo permite o rasterización CPU | Pendiente, requiere cambios aparte |
-| 95 | Como 98, con renderer más antiguo (DirectDraw o CPU) y runtime compatible | Pendiente |
-| 3.1/3.11 | Aplicación Win16 o entorno Win32s restringido, sin hilos Win32 modernos ni D3D9; renderer CPU/bitmap, memoria segmentada o extensor | Port independiente, no un cambio de preset |
+| 98 SE x86 | Capa Win32 ANSI, D3D9 opcional o CPU, futura ventana/entrada Win32 clásica | Preset, archivos y memoria probados con mocks; loader pendiente |
+| 2000 SP4 x86 / ME | Secundarios, solo después de XP y 98 SE | Pendiente |
 
-No se pretende que una versión de 1992 ejecute el mismo EXE Win32 ni conseguir el rendimiento de un PC moderno. No se usan capas de compatibilidad engañosas ni se alteran recursos originales.
+Windows 95 y 3.1 quedan fuera del objetivo actual. El perfil retro no
+sustituye el build principal ni promete el mismo rendimiento en PCs antiguas.
 
-## Prueba XP v0.13.4
+## Prueba XP v0.13.5
 
 En un **host moderno** con herramientas y dependencias preparadas:
 
@@ -36,11 +35,42 @@ excluye el worker de música, y reemplaza la parte SDL3 del input por
 snapshots desconectados (la ventana/teclado/ratón de GLFW sigue igual).
 Desactiva la construcción y enlace de SDL3/OpenAL Soft.
 El subsistema PE solicitado es 5.1 y se declaran WINVER/_WIN32_WINNT=0x0501
-en juego y launcher. PSAPI_VERSION=1 evita seleccionar deliberadamente la
-variante K32 de las funciones PSAPI. **Ninguna de estas opciones fuerza
+en juego y launcher. La telemetría PSAPI es opcional y se consulta dinámicamente; la detección
+de RAM usa GlobalMemoryStatus si falta la API extendida. Direct3DCreate9
+se resuelve desde la DLL del sistema al solicitar D3D9. **Ninguna de estas opciones fuerza
 a un runtime moderno, GLFW, Mbed TLS o libstdc++ a funcionar en XP.**
 Es posible que la compilación con la toolchain actual falle; no se ha ejecutado
 en Win32 ni probado en una VM. La ruta normal conserva sus bibliotecas y ajustes.
+
+## Prueba Windows 98 SE v0.13.5
+
+En un host moderno, con la toolchain y las dependencias ya preparadas:
+
+```powershell
+cd C:\opticraft-lite
+.\BUILD-RETRO-WIN98-PROBE.bat
+```
+
+El preset `gcc32-retro-win98-probe` utiliza sus propios directorios
+build y bin. Solicita PE 4.0, desactiva audio, mandos y launcher moderno,
+y utiliza APIs ANSI en archivos, ubicación de recursos y metadatos de
+almacenamiento. Usa una instalación portable: nombres ASCII y rutas por
+debajo de MAX_PATH. MoveFileA no sustituye destinos existentes; el backend
+no declara soporte de renombrado atómico. No se borran archivos de destino
+para simularlo.
+
+La ausencia de PSAPI no bloquea la telemetría (la medida se marca
+no disponible). La ausencia de d3d9.dll permite detectar que D3D9 no está
+disponible, pero **no garantiza una ventana funcional**. GLFW moderno,
+la biblioteca estándar/CRT, el resto de las APIs y dependencias de red
+aún requieren auditoría o reemplazo. El perfil hereda x86/SSE2:
+no sirve para CPUs anteriores a SSE2. Se deben verificar las importaciones
+del EXE real y realizar pruebas en una VM aislada. No instalar DLL modernas
+en Windows 98.
+
+Una vez superada la carga, probar primero `OptiCraft.exe --help` y después
+`--software --window-size 320x240` con los recursos legítimos necesarios.
+El renderer CPU todavía depende de la capa de ventana actual.
 
 ## Diagnóstico y certificación
 
@@ -62,7 +92,9 @@ durante carga. El auditor no sigue reenvíos de exports, no resuelve API dinámi
 no prueba funciones, no analiza dependencias recursivamente ni verifica que
 la muestra sea realmente de XP. No es una certificación de ejecución ni un
 auditor Win16. Un Windows 98 o 2000 de referencia puede servir para la etapa
-de análisis PE32 de esos sistemas.
+de análisis PE32 de esos sistemas; en Windows 98 las DLL suelen estar
+en el directorio SYSTEM, no SYSTEM32. Para la prueba Win98 se audita
+solo OptiCraft.exe.
 
 Pasos de aceptación (pendientes):
 1. Compilar y auditar ambos EXE.
@@ -77,3 +109,8 @@ Pasos de aceptación (pendientes):
 Pruebas actuales: backend de input real sin SDL, backend de sonido real sin
 OpenAL y sin registro de assets, test PE sintético con nombres/ordinales,
 delay imports, referencias incompletas y rechazo de archivos corruptos.
+
+Además, LowSpecRetroWin98Tests ejercita la fachada File ANSI real contra
+Win32 simulado: directorios, tamaños de 64 bits, fallos de apertura/lectura,
+renombrado sin sobrescritura, listado incompleto y memoria opcional. No
+es una prueba de guest ni un benchmark de FPS.

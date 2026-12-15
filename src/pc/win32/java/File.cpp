@@ -1,4 +1,5 @@
-﻿#include "java/File.h"
+﻿#if !defined(OPTICRAFT_RETRO_ANSI_IO)
+#include "java/File.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -138,7 +139,10 @@ public:
 
 		FILETIME ftwrite;
 		if (!GetFileTime(hfile, nullptr, nullptr, &ftwrite))
+		{
+			CloseHandle(hfile);
 			return 0;
+		}
 
 		CloseHandle(hfile);
 
@@ -287,3 +291,5 @@ File *File::openWorkingDirectory(const jstring &name)
 
 	return new File_Impl(u16str + "\\" + name);
 }
+
+#endif // !OPTICRAFT_RETRO_ANSI_IO

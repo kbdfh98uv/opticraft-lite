@@ -118,7 +118,7 @@ def main():
             if extra.exists():verify_pak(extra);paths.append(extra)
         if args.output.resolve() in [f.resolve() for f in paths]:raise ValueError('Output overlaps input')
         args.output.parent.mkdir(parents=True,exist_ok=True)
-        manifest={'version':'0.13.4','status':'BUILD_ONLY_ASSETS_REQUIRED' if args.executables_only else 'FILE_CHECKS_ONLY_NOT_RUNTIME_CERTIFIED','files':{f.name:sha256(f) for f in paths},'standard_pe_imports':imports}
+        manifest={'version':'0.13.5','status':'BUILD_ONLY_ASSETS_REQUIRED' if args.executables_only else 'FILE_CHECKS_ONLY_NOT_RUNTIME_CERTIFIED','files':{f.name:sha256(f) for f in paths},'standard_pe_imports':imports}
         with zipfile.ZipFile(args.output,'w',compression=zipfile.ZIP_DEFLATED) as z:
             for f in paths:z.write(f,f.name)
             for name in ('LICENSE','README_LOW_SPEC.md','CHANGELOG.md','LOW_SPEC_DEPENDENCIES.json','scripts/report_low_spec_perf.py','VERIFY-D3D9.bat'):

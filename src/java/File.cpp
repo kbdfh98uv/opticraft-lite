@@ -3,6 +3,9 @@
 #include <stack>
 #include <string>
 #include <iostream>
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+#include "pc/win32/RetroAnsiIo.h"
+#endif
 #ifdef PS2_PLATFORM
 #include <algorithm>
 #include <cstring>
@@ -28,6 +31,9 @@ jstring File::toURL() const
 
 bool File::mkdirs() const
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    return retroAnsi::mkdirs(path);
+#else
 	// Get directory up to last one that exists
 	std::stack<std::unique_ptr<File>> back;
 
@@ -61,7 +67,7 @@ bool File::mkdirs() const
 
 	while (!current.empty())
 	{
-		auto fp = File::open(current);
+		std::unique_ptr<File> fp(File::open(current));
 		if (fp->isDirectory())
 			break;
 
@@ -85,4 +91,5 @@ bool File::mkdirs() const
 	}
 
 	return true;
+#endif
 }

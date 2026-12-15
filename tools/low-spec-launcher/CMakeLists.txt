@@ -11,7 +11,7 @@ target_compile_features(LowSpecViewDistanceTests PRIVATE cxx_std_17)
 target_compile_definitions(LowSpecViewDistanceTests PRIVATE PC_LEGACY_BUILD=1)
 target_include_directories(LowSpecViewDistanceTests PRIVATE ../../src)
 add_test(NAME LowSpecViewDistanceTests COMMAND LowSpecViewDistanceTests)
-if(WIN32 AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR))
+if(WIN32 AND NOT PC_RETRO_WIN98_PROBE AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR))
     add_executable(OptiCraftLauncher WIN32 Launcher.cpp)
     target_compile_features(OptiCraftLauncher PRIVATE cxx_std_17)
     target_compile_definitions(OptiCraftLauncher PRIVATE UNICODE _UNICODE)
@@ -125,3 +125,14 @@ target_compile_features(LowSpecRetroSoundTests PRIVATE cxx_std_17)
 target_compile_definitions(LowSpecRetroSoundTests PRIVATE PC_RETRO_XP_PROBE=1 NO_SOUND=1)
 target_include_directories(LowSpecRetroSoundTests PRIVATE ../../src ../../src/net/minecraft/src)
 add_test(NAME LowSpecRetroSoundTests COMMAND LowSpecRetroSoundTests)
+
+# Exercise the ANSI Win9x file facade and optional memory APIs on a host
+# without Windows headers. These are behavioral mocks, not guest tests.
+if(NOT WIN32)
+    add_executable(LowSpecRetroWin98Tests RetroWin98Tests.cpp
+        ../../src/pc/win32/java/RetroFile.cpp ../../src/java/File.cpp)
+    target_compile_features(LowSpecRetroWin98Tests PRIVATE cxx_std_17)
+    target_compile_definitions(LowSpecRetroWin98Tests PRIVATE OPTICRAFT_RETRO_ANSI_IO=1)
+    target_include_directories(LowSpecRetroWin98Tests PRIVATE mock-retro-win ../../src)
+    add_test(NAME LowSpecRetroWin98Tests COMMAND LowSpecRetroWin98Tests)
+endif()

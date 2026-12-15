@@ -4,7 +4,11 @@
 
 #include <cctype>
 #include <cstring>
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+#include "pc/win32/RetroAnsiIo.h"
+#else
 #include <filesystem>
+#endif
 #include <fstream>
 #include <string>
 #include <cstdio>
@@ -29,6 +33,16 @@
 
 namespace
 {
+auto startupPath(const char* relative)
+{
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    const auto path = retroAnsi::join(GameResources::getExeDir(), relative);
+    if (!retroAnsi::validPath(path)) throw std::runtime_error("Invalid retro startup path (use an ASCII installation path).");
+    return path;
+#else
+    return std::filesystem::path(GameResources::getExeDir()) / relative;
+#endif
+}
 std::string trimUsername(std::string value)
 {
 	if (value.size() >= 3 &&
@@ -48,8 +62,7 @@ std::string trimUsername(std::string value)
 
 PcRenderBackendType loadRenderBackendPreference()
 {
-	const std::filesystem::path path =
-		std::filesystem::path(GameResources::getExeDir()) / ".minecraft" / "options.txt";
+	const auto path = startupPath(".minecraft/options.txt");
 	std::ifstream input(path);
 	std::string line;
 	while (input && std::getline(input, line))
@@ -63,8 +76,7 @@ PcRenderBackendType loadRenderBackendPreference()
 
 int loadOptiFineAaLevel()
 {
-	const std::filesystem::path path =
-		std::filesystem::path(GameResources::getExeDir()) / ".minecraft" / "options.txt";
+	const auto path = startupPath(".minecraft/options.txt");
 	std::ifstream input(path);
 	std::string line;
 	while (input && std::getline(input, line))
@@ -90,8 +102,7 @@ int loadOptiFineAaLevel()
 
 std::string loadUsername()
 {
-	const std::filesystem::path path =
-		std::filesystem::path(GameResources::getExeDir()) / "username.txt";
+	const auto path = startupPath("username.txt");
 	std::ifstream input(path);
 	std::string username;
 	if (input && std::getline(input, username))
@@ -122,6 +133,10 @@ int startupError(const char* message)
 
 int main(int argc, char *argv[])
 {
+#if defined(OPTICRAFT_RETRO_ANSI_IO)
+    try { (void)startupPath(".minecraft/options.txt"); }
+    catch (const std::exception& e) { return startupError(e.what()); }
+#endif
 
 	PcRenderBackendType requestedBackend = loadRenderBackendPreference();
 	bool backendOverridden = false;

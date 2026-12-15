@@ -2,6 +2,12 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.5 — preparación específica de XP y Windows 98 SE (experimental)
+
+- Nuevo perfil Win98 x86: rutas ANSI, operaciones de archivos/directorios Win32 antiguas, detección de memoria con APIs opcionales y carga de Direct3D 9 bajo demanda. No se requiere PSAPI ni d3d9.dll como imports directos desde nuestro backend retro.
+- El backend ANSI evita sobrescribir destinos en MoveFileA, rechaza rutas no representables y no devuelve listados parciales. Corregida una fuga de handle en la implementación Unicode y una de objetos File en mkdirs.
+- Pruebas host del backend real con Win32 simulado y de selección de estadísticas de memoria. No se ha compilado ni ejecutado el EXE retro. GLFW, CRT, otras dependencias y el requisito SSE2 siguen siendo barreras especialmente para Win98.
+
 ## 0.13.4 — primera base de Windows retro (experimental)
 
 - Preset XP x86 separado, excluye SDL3 y OpenAL Soft del grafo de compilación; conserva teclado/ratón, pierde mandos y sonido deliberadamente. Ahorra el worker de música y su ring, y no registra metadatos de audio.
