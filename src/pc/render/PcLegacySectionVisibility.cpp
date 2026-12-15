@@ -44,7 +44,9 @@ void PcLegacySectionVisibility::build(
     if (opaqueCount >= kCellCount)
         return;
 
-    std::array<std::uint8_t, kCellCount> visited{};
+    // A nonzero cell is either opaque or already visited. Copying once avoids
+    // a second lookup and conditional branch for every neighbour.
+    auto visited = opaqueCells;
     std::array<std::uint16_t, kCellCount> queue; // every entry is written before reading
 
     for (int y = 0; y < kSectionSize; ++y)
@@ -60,8 +62,7 @@ void PcLegacySectionVisibility::build(
                     continue;
 
                 const int startIndex = localIndex(x, y, z);
-                if (opaqueCells[static_cast<std::size_t>(startIndex)] ||
-                    visited[static_cast<std::size_t>(startIndex)])
+                if (visited[static_cast<std::size_t>(startIndex)])
                 {
                     continue;
                 }
@@ -90,7 +91,7 @@ void PcLegacySectionVisibility::build(
 
                     const auto enqueue = [&](int neighbour) {
                         const auto cell = static_cast<std::size_t>(neighbour);
-                        if (opaqueCells[cell] || visited[cell]) return;
+                        if (visited[cell]) return;
                         visited[cell] = 1;
                         queue[static_cast<std::size_t>(queueWrite++)] = static_cast<std::uint16_t>(neighbour);
                     };

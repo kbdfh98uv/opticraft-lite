@@ -15,7 +15,7 @@ if(WIN32 AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_
     add_executable(OptiCraftLauncher WIN32 Launcher.cpp)
     target_compile_features(OptiCraftLauncher PRIVATE cxx_std_17)
     target_compile_definitions(OptiCraftLauncher PRIVATE UNICODE _UNICODE)
-    target_link_libraries(OptiCraftLauncher PRIVATE user32 gdi32)
+    target_link_libraries(OptiCraftLauncher PRIVATE user32 gdi32 shell32)
     if(MINGW)
         target_link_options(OptiCraftLauncher PRIVATE -static -static-libgcc -static-libstdc++)
     endif()

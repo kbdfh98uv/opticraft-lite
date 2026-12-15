@@ -19,7 +19,10 @@ int main(){
     }
     // Cave, enclosed pocket, and two separated air channels.
     for(int i=0;i<100;++i){Cells c{};c.fill(1);for(int z=0;z<16;++z)for(int y=1;y<15;++y)for(int x=1;x<15;++x)if((x<5||x>10)&&((i%2)||y<10))c[(y<<8)|(z<<4)|x]=0;cases.push_back(c);}
-    std::vector<int> counts;for(auto& c:cases)counts.push_back(std::count(c.begin(),c.end(),1));
+    // Nonzero opacity values are equivalent to 1, including all 255 values.
+    const auto initial=cases.size();
+    for(std::size_t i=0;i<initial;++i){auto c=cases[i];for(auto& b:c)if(b)b=1+rng()%255;cases.push_back(c);}
+    std::vector<int> counts;for(auto& c:cases)counts.push_back(std::count_if(c.begin(),c.end(),[](auto b){return b!=0;}));
     for(size_t i=0;i<cases.size();++i){VisibilityV07 a;PcLegacySectionVisibility b;a.build(cases[i],counts[i]);b.build(cases[i],counts[i]);for(int f=-1;f<=6;++f)if(a.visibleFacesFrom(f)!=b.visibleFacesFrom(f))std::abort();}
     volatile unsigned checksum=0;
     auto bench=[&](auto tag){auto start=std::chrono::steady_clock::now();for(int rep=0;rep<8;++rep)for(size_t i=0;i<cases.size();++i){decltype(tag) v;v.build(cases[i],counts[i]);checksum+=v.visibleFacesFrom(rep%6);}return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();};

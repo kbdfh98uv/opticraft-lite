@@ -1,6 +1,7 @@
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
+#include <shellapi.h>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -13,8 +14,7 @@ namespace {
 HWND selector, summary, status, play, nativeGui, greedy, capture, performance, distanceSelector, windowSelector;
 HANDLE gameProcess = nullptr;
 HFONT normalFont = nullptr, titleFont = nullptr;
-HBRUSH background = nullptr;
-constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_RECOMMEND=104, ID_DISTANCE=105, ID_WINDOW=106;
+constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_RECOMMEND=104, ID_DISTANCE=105, ID_WINDOW=106, ID_FOLDER=107;
 int recommendedProfile=1;
 std::wstring widen(const char* s) { std::wstring out; while (*s) out += static_cast<wchar_t>(*s++); return out; }
 fs::path root() {
@@ -23,7 +23,7 @@ fs::path root() {
     if (!n || n >= path.size()) throw std::runtime_error("No se pudo localizar el launcher.");
     return fs::path(std::wstring(path.data(), n)).parent_path();
 }
-void error(HWND hwnd, const wchar_t* message) { MessageBoxW(hwnd, message, L"OptiCraft LowSpec", MB_OK | MB_ICONERROR); }
+void error(HWND hwnd, const wchar_t* message) { MessageBoxW(hwnd, message, L"OptiCraft Lite", MB_OK | MB_ICONERROR); }
 int selection() { LRESULT n = SendMessageW(selector, CB_GETCURSEL, 0, 0); return n >= 0 && n < 4 ? static_cast<int>(n) : 1; }
 int selectedDistance() {
     if(!distanceSelector) return 0;
@@ -87,11 +87,16 @@ void launch(HWND hwnd) {
         const lowSpec::Preferences prefs{selection(), SendMessageW(nativeGui,BM_GETCHECK,0,0)==BST_CHECKED,
             SendMessageW(greedy,BM_GETCHECK,0,0)==BST_CHECKED, SendMessageW(capture,BM_GETCHECK,0,0)==BST_CHECKED,
             SendMessageW(performance,BM_GETCHECK,0,0)==BST_CHECKED,selectedDistance(),selectedWindow()};
-        applyOptions(dir / L".minecraft", p, prefs.performance);
         const auto prefTemp=dir / L"low-spec-profile.tmp";
+        bool saved=false;
         { std::ofstream out(prefTemp); lowSpec::writePreferences(out,prefs); out.close();
-          if (out) MoveFileExW(prefTemp.c_str(),(dir / L"low-spec-profile.txt").c_str(),MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH); }
-        { std::error_code ec; fs::remove(prefTemp,ec); }
+          if (out) saved=MoveFileExW(prefTemp.c_str(),(dir / L"low-spec-profile.txt").c_str(),MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)!=0; }
+        if(!saved) {
+            std::error_code ec; fs::remove(prefTemp,ec);
+            error(hwnd,L"No se pudieron guardar las preferencias del launcher. Comprueba los permisos de la carpeta.");
+            return;
+        }
+        applyOptions(dir / L".minecraft", p, prefs.performance);
         std::wstring cmd = L"\"" + exe.wstring() + L"\" --d3d9 --require-d3d9 --window-size " + std::to_wstring(p.width) + L"x" + std::to_wstring(p.height);
         // Child inherits only the selected graphics budget; no credentials are exported.
         if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_PROFILE", std::to_wstring(selection()).c_str()))
@@ -102,12 +107,20 @@ void launch(HWND hwnd) {
             throw std::runtime_error("No se pudo aplicar greedy meshing.");
         if (!SetEnvironmentVariableW(L"OPTICRAFT_LOW_SPEC_CAPTURE", SendMessageW(capture,BM_GETCHECK,0,0)==BST_CHECKED ? L"1" : L"0"))
             throw std::runtime_error("No se pudo configurar la medicion.");
+        // Reserve the process watcher before starting; never hide an unwatched launcher.
+        if (!SetTimer(hwnd, ID_TIMER, 1000, nullptr)) {
+            error(hwnd,L"No se pudo iniciar el monitor del juego.");
+            return;
+        }
         STARTUPINFOW si{}; si.cb = sizeof(si); PROCESS_INFORMATION pi{};
         if (!CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, dir.c_str(), &si, &pi)) {
-            error(hwnd, L"No se pudo iniciar el juego. Revisa el ejecutable y las dependencias."); return;
+            const auto code=GetLastError();
+            KillTimer(hwnd,ID_TIMER);
+            const auto message=L"No se pudo iniciar el juego. Error de Windows: "+std::to_wstring(code)+L". Revisa el EXE y sus dependencias.";
+            error(hwnd,message.c_str()); return;
         }
         CloseHandle(pi.hThread); gameProcess = pi.hProcess;
-        SetTimer(hwnd, ID_TIMER, 1000, nullptr);
+        EnableWindow(play,FALSE);
         ShowWindow(hwnd, SW_HIDE);
     } catch (const std::exception&) { error(hwnd, L"No se pudo preparar el juego. Comprueba permisos y cierra otras instancias."); }
 }
@@ -120,10 +133,9 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_CREATE: {
         normalFont=CreateFontW(-16,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
         titleFont=CreateFontW(-30,0,0,0,FW_BOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
-        background=CreateSolidBrush(RGB(21,29,24));
         HWND title=control(hwnd,L"STATIC",L"OPTICRAFT LITE",0,24,10,410,38);
         SendMessageW(title,WM_SETFONT,reinterpret_cast<WPARAM>(titleFont),TRUE);
-        control(hwnd,L"STATIC",L"HERITAGE EDITION   |   DirectX 9   |   32 bits",0,25,50,420,24);
+        control(hwnd,L"STATIC",L"v0.13.0  |  DirectX 9  |  x86 / SSE2",0,25,50,420,24);
         control(hwnd,L"STATIC",L"Nivel de optimizacion",0,25,76,410,22);
         selector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,25,100,400,170,ID_PROFILE);
         for (auto& p : lowSpec::profiles) SendMessageW(selector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(widen(p.name).c_str()));
@@ -163,15 +175,20 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         advice+=L" | "+std::to_wstring(info.dwNumberOfProcessors)+L" hilos\r\nSugerido: "+widen(lowSpec::profiles[recommendedProfile].name);
         control(hwnd,L"STATIC",advice.c_str(),0,25,365,282,43);
         control(hwnd,L"BUTTON",L"Usar sugerido",BS_PUSHBUTTON|WS_TABSTOP,309,365,116,38,ID_RECOMMEND);
-        play=control(hwnd,L"BUTTON",L"JUGAR",BS_DEFPUSHBUTTON|WS_TABSTOP,25,415,400,42,ID_PLAY);
+        play=control(hwnd,L"BUTTON",L"JUGAR",BS_DEFPUSHBUTTON|WS_TABSTOP,25,415,250,42,ID_PLAY);
+        control(hwnd,L"BUTTON",L"Abrir carpeta",BS_PUSHBUTTON|WS_TABSTOP,285,415,140,42,ID_FOLDER);
         status=control(hwnd,L"STATIC",L"Tus mundos y cuentas se conservan.",0,25,467,400,25);
         return 0;
     }
     case WM_CTLCOLORSTATIC:
-        SetTextColor(reinterpret_cast<HDC>(wp),RGB(225,239,225));
-        SetBkMode(reinterpret_cast<HDC>(wp),TRANSPARENT);
-        return reinterpret_cast<LRESULT>(background);
-    case WM_ERASEBKGND: { RECT r; GetClientRect(hwnd,&r); FillRect(reinterpret_cast<HDC>(wp),&r,background); return 1; }
+        SetTextColor(reinterpret_cast<HDC>(wp),GetSysColor(COLOR_BTNTEXT));
+        SetBkColor(reinterpret_cast<HDC>(wp),GetSysColor(COLOR_BTNFACE));
+        SetBkMode(reinterpret_cast<HDC>(wp),OPAQUE);
+        return reinterpret_cast<LRESULT>(GetSysColorBrush(COLOR_BTNFACE));
+    case WM_ERASEBKGND: { RECT r; GetClientRect(hwnd,&r); FillRect(reinterpret_cast<HDC>(wp),&r,GetSysColorBrush(COLOR_BTNFACE)); return 1; }
+    case WM_SYSCOLORCHANGE:
+        InvalidateRect(hwnd,nullptr,TRUE);
+        return DefWindowProcW(hwnd,msg,wp,lp);
     case WM_COMMAND:
         if(LOWORD(wp)==ID_PROFILE && HIWORD(wp)==CBN_SELCHANGE) updateSummary();
         if((LOWORD(wp)==ID_DISTANCE || LOWORD(wp)==ID_WINDOW) && HIWORD(wp)==CBN_SELCHANGE) updateSummary();
@@ -186,19 +203,31 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             SendMessageW(performance,BM_SETCHECK,BST_UNCHECKED,0);
             updateSummary();
         }
+        if(LOWORD(wp)==ID_FOLDER && HIWORD(wp)==BN_CLICKED) {
+            try {
+                if(reinterpret_cast<INT_PTR>(ShellExecuteW(hwnd,L"open",root().c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)
+                    error(hwnd,L"No se pudo abrir la carpeta del juego.");
+            } catch (...) { error(hwnd,L"No se pudo localizar la carpeta del juego."); }
+        }
         if(LOWORD(wp)==ID_PLAY && HIWORD(wp)==BN_CLICKED) launch(hwnd);
         return 0;
     case WM_TIMER:
         if(wp==ID_TIMER && gameProcess && WaitForSingleObject(gameProcess,0)==WAIT_OBJECT_0) {
-            DWORD code=0; GetExitCodeProcess(gameProcess,&code); CloseHandle(gameProcess); gameProcess=nullptr; KillTimer(hwnd,ID_TIMER);
-            SetWindowTextW(status,code==0 ? L"Juego cerrado. Puedes elegir otro perfil." : L"El juego salio con un error. Revisa el mensaje del motor.");
+            DWORD code=0; const bool known=GetExitCodeProcess(gameProcess,&code)!=0;
+            CloseHandle(gameProcess); gameProcess=nullptr; KillTimer(hwnd,ID_TIMER);
+            EnableWindow(play,TRUE);
+            const std::wstring message=!known ? L"Juego cerrado; codigo no disponible." :
+                code==0 ? L"Juego cerrado. Puedes elegir otro perfil." : L"Juego cerrado con codigo "+std::to_wstring(code)+L".";
+            SetWindowTextW(status,message.c_str());
             ShowWindow(hwnd,SW_SHOW); SetForegroundWindow(hwnd);
         } return 0;
+    case WM_CLOSE:
+        if(gameProcess) return 0;
+        return DefWindowProcW(hwnd,msg,wp,lp);
     case WM_DESTROY:
         if(gameProcess) CloseHandle(gameProcess);
         if(normalFont) DeleteObject(normalFont);
         if(titleFont) DeleteObject(titleFont);
-        if(background) DeleteObject(background);
         PostQuitMessage(0); return 0;
     default: return DefWindowProcW(hwnd,msg,wp,lp);
     }

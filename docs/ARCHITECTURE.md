@@ -54,3 +54,7 @@ La distancia del perfil es configurable (32/48/64 bloques) sin cambiar resoluci�
 ## Cambios v0.12
 
 El launcher aplica ventana inicial y distancia independientemente mediante preferencias compatibles hacia atrás. El framebuffer PS2/PSP mantiene su política anterior. El backend de tiles repetibles mantiene un índice de 256 enteros (1 KiB en x86) para el último atlas solicitado: en el mismo atlas evita recorrer hasta 256 registros y consulta el mapa por ID; al cambiar de atlas reconstruye el índice. Borrado de hijos/padres y limpieza global invalidan entradas; las actualizaciones dirty se conservan. Un cambio frecuente entre atlas puede no mejorar el rendimiento. No se han medido tiempos ni FPS de esta revisión.
+
+## Cambios v0.13
+
+El flood fill conserva una copia de los 4.096 bytes de opacidad como tabla de visita. Cualquier byte no nulo representa una celda bloqueada o ya visitada; las celdas de aire se marcan al encolarse. Se evita leer dos tablas por candidato, conservando orden de exploración y shortcut previo. La memoria temporal no aumenta. El launcher usa los colores de sistema, incorpora acceso a la carpeta y reserva su timer antes de iniciar el proceso. Si el guardado de preferencias falla, no inicia el juego ni aplica opciones; los códigos de error se muestran en pantalla. No se certifica todavía la UI Win32 en hardware.

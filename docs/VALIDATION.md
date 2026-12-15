@@ -40,6 +40,12 @@ La CI portable v0.10 (run 49580954178) terminó correctamente; el build heredado
 
 La CI portable v0.11 (run 49583519187) terminó correctamente. Se ejecutaron localmente 2/2 targets Release y 2/2 ASan/UBSan: preferencias (1.792 combinaciones de perfil, flags, distancia y ventana, además de archivos antiguos e inválidos) y backend D3D9 mock (alternancia de atlas, límite de 256 hijos, borrado/recreación, limpieza, desvinculación fallida y reintento). No se ha ejecutado el conjunto completo v0.12 aquí ni compilado Win32. El cambio de búsqueda es algorítmico, no un benchmark de FPS. El fallo de CI PSP v0.11 se debía a bash ./build_psp.sh inexistente en raíz; se corrigió la invocación y la raíz de fuentes, falta probar el toolchain real. La CI Windows automática se limita a rutas relevantes; sin garantía de ejecutables hasta que termine correctamente.
 
+### v0.13 — validación dirigida y CI
+
+La CI portable v0.12 (run 49588591172) terminó correctamente. Windows x86 había restaurado dependencias y comenzado la compilación en run 49588591297; no había certificado EXE al consultar. PSP run 49588591224 llegó a CMake tras la corrección de ruta, pero falló por ausencia de external/zlib/contrib/minizip/ioapi.c y por intentos de usar apt-get en una imagen sin dicho gestor. Se añadió preparación de dependencias y soporte de apk/apt-get; queda verificar el port.
+
+Visibilidad v0.13: 2.696 casos diferenciales exactos contra v0.7, en Release y ASan/UBSan. Baseline v0.12 reconstruida localmente con SHA de blob idéntico a GitHub (649940cd6b24eba4de8fba941a3cb8f550f77ad7). GCC local -O3, 21.568 cálculos por medición, alternadas: baseline 566,572 / 570,248 / 576,252 ms; v0.13 291,082 / 314,129 / 305,062 ms. Mediana: 46,5% menos tiempo en esta función sintética; no FPS. No se ha ejecutado el juego ni compilado el launcher Win32 de esta revisión en este entorno. El resto de la CI está pendiente.
+
 ## Reproducir pruebas
 
 Desde raíz, con Python y CMake:
@@ -59,7 +65,7 @@ En Windows usar py -3 si python3 no existe. Los mocks D3D9 solo se construyen fu
 
 ## Medición física
 
-1. Construir v0.12 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
+1. Construir v0.13 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
 2. Mundo nuevo y copia de mundo existente: caminar cinco minutos, cargar chunks, romper y colocar bloques, revisar iluminación y animaciones, guardar/recargar, redimensionar y minimizar/restaurar. Repetir opciones experimentales por separado y juntas.
 3. LAN entre dos clientes, servidor Java compatible, cuenta Microsoft propia, reconexión, chat, bloques y chunks. Nunca registrar tokens.
 4. Mismo equipo, semilla, recorrido y duración para cada perfil. Calentamiento 60 s, medición 120 s. Activar la captura desde el launcher: low-spec-perf.csv junto al EXE, sobrescrito por captura, máximo 30 minutos. Mide intervalos de intentos de presentación, errores, backbuffer y memoria del proceso muestreada cada segundo; no GPU time, VRAM ni RAM total. Guardar cada CSV por separado.
@@ -75,7 +81,7 @@ Registrar CPU, GPU, driver, RAM física, Windows, perfil, resolución y flags. P
 
 | Área | Estado / acción |
 |---|---|
-| Build v0.12 Windows y CI | Ejecutar y comprobar artefactos |
+| Build v0.13 Windows y CI | Ejecutar y comprobar artefactos |
 | CPU y terreno | Medir generación, iluminación y reconstrucción; atacar tirones según perfiles |
 | Memoria | Medir chunks, cachés, texturas y uso total del sistema |
 | GPU | Medir lotes, estados redundantes y coste real de greedy |

@@ -2,6 +2,13 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.0 — visibilidad, interfaz y correcciones de arranque
+
+- Visibilidad Legacy: una única tabla de opacidad/visita, eliminando un acceso por vecino; 2.696 comparaciones exactas, incluidas opacidades no binarias. Microbenchmark Release local: mediana 570,248 → 305,062 ms (46,5% menos tiempo; 21.568 cálculos por ejecución).
+- Launcher: colores nativos de Windows, versión visible, botón Abrir carpeta, errores de arranque y códigos de salida, protección contra fallo del monitor y fallo al guardar preferencias.
+- CI PSP: restauración de dependencias fijadas y detección del gestor apk/apt-get en la imagen del SDK; pendiente de compilar.
+- Prueba dirigida de visibilidad aprobada en Release y ASan/UBSan. Sin nueva medición de FPS ni compilación Win32 local.
+
 ## 0.12.0 — ventana configurable y búsqueda de texturas
 
 - Launcher: seis tamaños de ventana más valor de perfil; conserva preferencias anteriores, distribuye controles en una ventana de menor altura y restaura ajustes de perfil con Usar sugerido.
