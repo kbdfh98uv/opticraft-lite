@@ -1,62 +1,88 @@
-# OptiCraft Heritage — LowSpec 0.8.0 (desarrollo)
+# Compilar y ejecutar OptiCraft Lite
 
-Ver [LOW_SPEC_0.8.0.md](LOW_SPEC_0.8.0.md) para optimización de reconstrucción del terreno y actualización incremental.
+Guía vigente para v0.8.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
-Ver [LOW_SPEC_0.7.0.md](LOW_SPEC_0.7.0.md) para BUILD-AND-PLAY.bat, diagnóstico D3D9, captura y reporte de rendimiento, y matriz de aceptación física.
+## 1. Herramientas
 
-Ver [LOW_SPEC_0.6.0.md](LOW_SPEC_0.6.0.md) para geometría indexada, greedy, GUI nativa y construcción automática.
+Reutiliza la instalación existente de Git para Windows, Python 3.9+, FFmpeg y MSYS2. En una terminal **MINGW32** de MSYS2, si faltan los paquetes:
 
-See [LOW_SPEC_0.5.0.md](LOW_SPEC_0.5.0.md) for render caps, protocol pack and dependency restoration.
+```sh
+pacman -S --needed mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja
+```
 
-See [LOW_SPEC_0.4.0.md](LOW_SPEC_0.4.0.md) for compact textures, dynamic uploads and validation.
+En PowerShell:
 
-See [LOW_SPEC_0.3.0.md](LOW_SPEC_0.3.0.md) for terrain and D3D9 changes.
+```powershell
+$env:Path = "C:\msys64\mingw32\bin;$env:Path"
+g++ -dumpmachine
+cmake --version
+ninja --version
+```
 
-See [LOW_SPEC_0.2.0.md](LOW_SPEC_0.2.0.md) for the new D3D9 optimizations and validation.
-Fork experimental de la fuente suministrada. Objetivo: Windows x86/SSE2, Direct3D 9 nativo, sin JVM, Electron ni navegador para el launcher. Los perfiles son inspirados en PS2 y PSP; no representan una emulación ni una certificación en dichas consolas.
+El compilador debe indicar `i686-w64-mingw32`. Ajusta la ruta si MSYS2 está instalado en otro lugar. No hace falta reinstalar herramientas que ya funcionan.
 
-## Cambios
+## 2. Primera instalación
 
-- `gcc32-legacy-release` habilita ahora `PC_LEGACY_BUILD`, antes desactivado en el preset. Reutiliza el pipeline fijo D3D9 y las optimizaciones del perfil Legacy original.
-- Launcher Win32 independiente (`tools/low-spec-launcher`), cuatro perfiles, persistencia del último perfil y botón JUGAR. Oculta su ventana hasta que termine el juego. Exige D3D9 y ajusta el tamaño inicial del framebuffer mediante la ventana. No instala ni descarga el juego, no solicita contraseñas.
-- Aplica opciones de renderizado conservando las restantes líneas de `options.txt`, incluidas teclas, nombre y servidor. Guarda `options.low-spec.bak` una vez; para restaurar, cierra el juego y copia ese archivo sobre `options.txt`. No borra mundos, `servers.dat` ni `accounts.nbt`.
-- Nueva cuadrícula horizontal variable en Legacy (5x5 / 7x7 / 9x9); cinco secciones verticales, como antes. No reduce la ventana de retención de chunks de red ni altera la implementación del protocolo. El espacio de IDs de display lists sigue reservado para el máximo.
-- `--require-d3d9` convierte un fallo de inicialización en error explícito, en lugar de cambiar silenciosamente a OpenGL. `--window-size WxH` configura la ventana inicial. El tamaño real puede variar por escalado del escritorio o redimensionamiento; desde 0.5.0 los perfiles PS2 y PSP también limitan la resolución de todo el framebuffer aunque se amplíe la ventana. Por defecto la interfaz se escala junto al mundo. Desde 0.6.0, PS2 y PSP ofrecen GUI nativa y greedy meshing como dos opciones experimentales independientes, desactivadas inicialmente.
+```powershell
+git clone https://github.com/kbdfh98uv/opticraft-lite.git
+cd opticraft-lite
+.\BUILD-AND-PLAY.bat
+```
 
-| Perfil | Ventana | Distancia de visión | Secciones del renderizador | Animaciones |
-|---|---:|---:|---:|---|
-| Equilibrado | 960x540 | 64 bloques | 405 | Sí |
-| PC antigua | 640x360 | 48 bloques | 245 | Sí |
-| PS2 | 640x360 | 32 bloques | 125 | No |
-| PSP extremo | 480x272 | 32 bloques | 125 | No |
+El repositorio privado necesita acceso autenticado. El BAT comprueba herramientas y pregunta antes de generar los recursos. No instala MSYS2 ni paquetes por su cuenta. `BUILD-LOW-SPEC.bat` es la alternativa si ya tienes recursos o solo quieres compilar.
 
-Todos usan AA desactivado, iluminación dinámica desactivada, texturas conectadas desactivadas y límite existente de 40 FPS. En PSP extremo la GUI podría ser demasiado pequeña; se puede ampliar la ventana o elegir PS2. El perfil Legacy original limita también partículas, sombras, generación y parte de la simulación local (incluye cambios en IA, ticks y generación de terreno). Los mundos nuevos no tienen garantizada una generación idéntica a la versión estándar. Utiliza una copia de tus mundos durante las pruebas. La opción de simulación de clima se mantiene activa; los perfiles reducen la visibilidad de lluvia mediante `ofRain`.
+La importación de este fork no incluye los gitlinks de las seis dependencias requeridas. El restaurador `scripts/prepare_low_spec_deps.py` usa la revisión upstream `5692302d45474beafa0c0ed5428a8ef570c96508`, recupera zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS (incluye framework) y stb, y comprueba las revisiones al exportarlas. Si ya están completas, las deja intactas; rechaza instalaciones parciales. Los archivos vendorizados de GLAD se conservan. Para usar una copia upstream limpia y exacta con dependencias:
 
-## Compilar en Windows
+```powershell
+.\BUILD-LOW-SPEC.bat "C:\ruta\checkout-original"
+```
 
-**Vía guiada:** después de instalar herramientas, ejecuta `BUILD-AND-PLAY.bat`. Pide confirmación para generar recursos si faltan.
+Los recursos legítimos se generan localmente con Python/FFmpeg e Internet (primera ejecución):
 
-1. Instala Git para Windows, Python 3 y MSYS2. En su terminal MINGW32 ejecuta `pacman -S --needed mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja`. El wrapper reconoce `C:\msys64\mingw32\bin`.
-2. Ejecuta `BUILD-LOW-SPEC.bat` desde la raíz. Intenta recuperar los seis submódulos faltantes del repositorio original en la revisión exacta `5692302d45474beafa0c0ed5428a8ef570c96508`. Requiere Internet. Alternativamente, pasa como argumento la ruta de un checkout limpio de esa revisión con submódulos inicializados. No sobrescribe instalaciones parciales.
-3. El script genera `proto.pak`, compila los dos EXE x86 y verifica el paquete. Si faltan recursos, genera `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` y devuelve código 2: no es jugable todavía.
-4. Genera tus recursos con la herramienta original: `py -3 build_assets_gui.py --cli --out .\salida` (consulta README.md para Python/FFmpeg y recursos legítimos requeridos). Ejecuta de nuevo el BAT o copia `assets.pak` y, si existe, `newfeatures.pak` junto a los EXE. No se redistribuyen recursos propietarios.
-5. Ejecuta `OptiCraftLauncher.exe` en `bin/gcc32-legacy-release/`. No uses el launcher con el juego ya abierto. También puedes ejecutar `OptiCraft.exe --d3d9 --require-d3d9 --window-size 640x360` directamente (sin aplicar automáticamente un perfil).
+```powershell
+py -3 build_assets_gui.py --cli --out salida --only assets.pak,newfeatures.pak
+py -3 scripts/build_low_spec_proto.py
+```
 
-El workflow manual `.github/workflows/low-spec-windows.yml` permite construir un paquete sin recursos propietarios en GitHub Actions. Está preparado, pero no se ha ejecutado en esta revisión.
+El generador original descarga y verifica recursos y overlays en su caché; consulta [la referencia upstream](docs/UPSTREAM.md) para las opciones. No publiques esos recursos.
 
-El launcher se puede compilar solo con `cmake -S tools/low-spec-launcher -B build/launcher -G Ninja -DCMAKE_BUILD_TYPE=Release` y `cmake --build build/launcher`. En Windows requiere el compilador; en Linux solo se generan las pruebas portables. La CI x86 existente se ha actualizado para empaquetar los dos EXE de Legacy, pero no se ha ejecutado.
+## 3. Compilación manual y actualización
 
-## Online
+Para una instalación ya configurada, cerrar juego y launcher, respaldar ejecutables y mundos, conservar `external/`, `build/`, `bin/` y recursos. Desde un checkout Git, revisar `git status` y actualizar con `git pull --ff-only` si no hay cambios locales incompatibles. El script incremental utiliza dos trabajos:
 
-Se conserva la implementación original de multijugador, el adaptador de protocolos, los servidores guardados y el login Microsoft. En el juego, abre Player Settings para autenticar una cuenta propia y Multiplayer para elegir el servidor. La compatibilidad con servidores modernos depende de las limitaciones del adaptador original; no es un cliente universal. No se modificó ni se probó el acceso real a Microsoft o un servidor remoto.
+```powershell
+.\RECOMPILAR-0.8.0.bat
+```
 
-## Verificación realizada
+Equivalente manual (también sirve tras preparar las dependencias):
 
-- Pruebas portables de los cuatro perfiles, preservación de opciones ajenas y aplicación idempotente.
-- Pruebas de cuadrícula Legacy y conservación de radios de caché (5) y descarga (6).
-- Pruebas originales LauncherAccountsTests y ProtocolTranslator189Tests, ejecutadas por separado en Linux: ALL PASS.
-- La configuración del juego completo se intentó y falló por submódulos ausentes y bibliotecas/headers de OpenGL no instalados en el entorno Linux. Tampoco hay compilador MinGW32. Por tanto no existe EXE de juego ni launcher validado, no se verificó D3D9 en hardware y no hay cifras medidas de FPS, RAM o estabilidad online.
+```powershell
+$env:Path = "C:\msys64\mingw32\bin;$env:Path"
+py -3 scripts/build_low_spec_proto.py
+cmake --preset gcc32-legacy-release "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DALSOFT_ENABLE_MODULES=OFF" "-DCMAKE_CXX_SCAN_FOR_MODULES=OFF" "-DCMAKE_CXX_MODULE_STD=OFF"
+if ($LASTEXITCODE -eq 0) {
+    cmake --build --preset gcc32-legacy-release --parallel 2
+}
+```
 
-## Certificación pendiente
+El preset ya contiene esas opciones y activa PC_LEGACY_BUILD. Los argumentos entre comillas evitan el problema observado con PowerShell y el valor 3.5. Desactivar los módulos de OpenAL evita el error de GCC 16.2.0 en std.cc/std.compat.cc con -Werror=undef. Si persiste una caché incompatible, repetir la configuración con `cmake --fresh` antes de `--preset`; no borrar dependencias ni mundos. Una advertencia de variable CMAKE_CXX_MODULE_STD sin utilizar no es fatal.
 
-Compilar en Windows, comprobar D3D9 real, interfaz y mundo en todos los perfiles, verificar greedy y GUI nativa por separado, conexiones LAN y autenticación online, regresiones de mundos, límites de chunks y rendimiento medido en Atom/GMA. Los objetivos de 30 FPS y 512 MB no son resultados certificados. Véase LOW_SPEC_0.6.0.md.
+El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BUILD-LOW-SPEC.bat` copia los PAK y verifica el paquete. Si faltan assets, produce `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` y sale con código 2. No es una distribución jugable. Con recursos locales, prepara el paquete y abre el launcher. La verificación es estructural, no una prueba de ejecución.
+
+## 4. Arranque y diagnóstico
+
+En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. No abrirlo mientras el juego esté en ejecución. Para probar D3D9 sin cargar un mundo, desde raíz:
+
+```powershell
+.\VERIFY-D3D9.bat
+```
+
+El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabilidad. También se puede iniciar directamente OptiCraft.exe desde su directorio con `--d3d9 --require-d3d9 --window-size 640x360`; eso no aplica todas las opciones de un perfil.
+
+## 5. GitHub Actions
+
+[LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) es manual (Run workflow). Restaura dependencias, compila, ejecuta CTest y comprueba carga de ambos EXE con --help y --self-test; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
+
+## 6. Datos personales
+
+El launcher conserva opciones ajenas al perfil, crea options.low-spec.bak una vez y no borra mundos, servers.dat ni accounts.nbt. Para restaurar opciones, cerrar el juego y copiar el respaldo sobre options.txt. Nunca subir accounts.json/accounts.nbt, tokens ni mundos personales. Los recursos descargados, archivos de compilación y paquetes locales no deben versionarse.

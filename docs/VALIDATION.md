@@ -1,0 +1,69 @@
+# Validación y hoja de ruta
+
+## Evidencia disponible
+
+Resultados históricos de desarrollo, no resultados de una ejecución nueva de CI:
+
+| Versión | CTest Release Linux | ASan/UBSan |
+|---|---:|---:|
+| 0.1.0 | 2/2 | No registrado |
+| 0.2.0 | 4/4 | No registrado |
+| 0.3.0 | 6/6 | Nuevas rutas aprobadas |
+| 0.4.0 | 7/7 | 7/7 |
+| 0.5.0 | 9/9 | 9/9 |
+| 0.6.0 | 10/10 | 10/10 |
+| 0.7.0 | 11/11 | 11/11 |
+| 0.8.0 | 12/12 | Primeras 9 aprobadas; ejecución incompleta |
+
+Además: 40.000 reservas de ring; 200.000 escrituras nibble aleatorias; 128 layouts de malla y 256 comparaciones dinámicas; cuantización y fallback de texturas; 80.640 tamaños de resolución; 1.536 combinaciones compactas de orientación/tile; carga de 27 tablas de protocolo; fixtures de restauración, empaquetado PE32, captura y reporte. Pruebas de cuentas y traductor 1.8.9 anteriores aprobadas en modo aislado. Los mocks no simulan rendimiento ni certifican drivers reales.
+
+v0.8: 4.800 comparaciones greedy y 1.348 casos de visibilidad, resultados idénticos a la referencia v0.7. Microbenchmarks locales Release históricos: greedy 194,487 → 173,814 ms para 4.800 planes; visibilidad 727,015 → 343,806 ms para 10.784 cálculos. Son tiempos acumulados sintéticos, no FPS o latencia de chunk en Windows.
+
+### Captura Windows v0.7.0
+
+El usuario indicó que entró en un mundo survival nuevo. En el intervalo 12–25 s: 513 presentaciones correctas, 39,495 FPS, p99 27,477 ms, working set máximo muestreado 91,758 MiB. El perfil fija 40 FPS. No hay marcadores que separen menús, carga y juego ni identificación confirmada de CPU/GPU en esa captura. El CSV evidencia ejecución y presentación, no certifica todos los perfiles, hardware objetivo, guardado u online. No hay nueva medición de v0.8.
+
+## Reproducir pruebas
+
+Desde raíz, con Python y CMake:
+
+```sh
+python3 scripts/build_low_spec_proto.py
+cmake -S tools/low-spec-launcher -B build/low-spec-tests -DCMAKE_BUILD_TYPE=Release
+cmake --build build/low-spec-tests --parallel 2
+ctest --test-dir build/low-spec-tests --output-on-failure
+python3 scripts/test_low_spec_perf.py
+python3 scripts/test_low_spec_package.py
+python3 scripts/test_restore_low_spec_deps.py
+python3 scripts/test_prepare_low_spec_deps.py
+```
+
+En Windows usar py -3 si python3 no existe. Los mocks D3D9 solo se construyen fuera de Windows; el número de pruebas puede variar. La CI portable contiene la configuración de sanitizadores. El empaquetador verifica PE32 x86, entrypoint, imports estáticos principales, recursos y hashes; no cubre delay-load, imports dinámicos, dependencias transitivas o compatibilidad XP/7.
+
+## Medición física
+
+1. Construir v0.8 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
+2. Mundo nuevo y copia de mundo existente: caminar cinco minutos, cargar chunks, romper y colocar bloques, revisar iluminación y animaciones, guardar/recargar, redimensionar y minimizar/restaurar. Repetir opciones experimentales por separado y juntas.
+3. LAN entre dos clientes, servidor Java compatible, cuenta Microsoft propia, reconexión, chat, bloques y chunks. Nunca registrar tokens.
+4. Mismo equipo, semilla, recorrido y duración para cada perfil. Calentamiento 60 s, medición 120 s. Activar la captura desde el launcher: low-spec-perf.csv junto al EXE, sobrescrito por captura, máximo 30 minutos. Mide intervalos de intentos de presentación, errores, backbuffer y memoria del proceso muestreada cada segundo; no GPU time, VRAM ni RAM total. Guardar cada CSV por separado.
+5. Generar reporte:
+
+```sh
+python scripts/report_low_spec_perf.py ruta/al/low-spec-perf.csv --start 60 --end 180
+```
+
+Registrar CPU, GPU, driver, RAM física, Windows, perfil, resolución y flags. Para la meta 30 FPS examinar FPS de presentaciones, p95/p99, pausas y errores. La meta de 512 MB se refiere al equipo completo. No promover greedy o GUI nativa sin medir ventajas y revisar artefactos.
+
+## Próximas prioridades
+
+| Área | Estado / acción |
+|---|---|
+| Build v0.8 Windows y CI | Ejecutar y comprobar artefactos |
+| CPU y terreno | Medir generación, iluminación y reconstrucción; atacar tirones según perfiles |
+| Memoria | Medir chunks, cachés, texturas y uso total del sistema |
+| GPU | Medir lotes, estados redundantes y coste real de greedy |
+| Audio y entidades | Perfilar antes de cambiar comportamiento |
+| Compatibilidad | Atom N270/GMA 950, Windows y drivers antiguos, no asumir XP/7 |
+| Jugabilidad y red | Pruebas físicas de guardado, LAN y autenticación real |
+
+No hay certificación de 30 FPS sostenidos, 512 MB ni online real en el equipo objetivo.

@@ -1,0 +1,48 @@
+# Historial de cambios
+
+Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
+
+## 0.8.0 — terreno y visibilidad
+
+- Oclusión CPU con semillas fronterizas, terminación temprana y cola sin inicialización redundante.
+- Greedy: selección previa de materiales y caja de recorrido ajustada; pruebas diferenciales contra v0.7.
+- Preset MinGW32 conserva política CMake 3.5 y módulos C++ desactivados, corrección de compilación observada con GCC 16.2.
+- Recompilación incremental sin reinstalar dependencias.
+
+## 0.7.0 — diagnóstico y telemetría
+
+- BUILD-AND-PLAY, diagnóstico --d3d9-smoke, VERIFY-D3D9 y captura FPS/frametimes/memoria.
+- Reporte temporal, comprobaciones PE32 e imports, hashes y CI Windows sin recursos propietarios.
+- Ejecución Windows posterior registrada por el usuario; no certificación de hardware mínimo u online.
+
+## 0.6.0 — geometría y resolución independiente
+
+- Geometría compacta indexada, cuatro vértices por cara.
+- Greedy meshing e interfaz nativa experimentales, independientes y opt-in.
+- Restauración automática de dependencias desde revisión upstream exacta y workflow Windows manual.
+
+## 0.5.0 — resolución y protocolos
+
+- Límite de framebuffer PS2/PSP, cursor coherente, menos resets.
+- Restauración offline de dependencias verificadas; generación de proto.pak (27 tablas).
+- Empaquetado local con comprobaciones básicas y distinción de paquete sin recursos.
+
+## 0.4.0 — texturas y streaming
+
+- Atlas de 16 bits selectivos con fallback de 32 bits, gestión segura de estados y actualizaciones.
+- Conversión directa de mallas dinámicas, caché de píxeles Legacy acotada.
+- Preflight y CI portable.
+
+## 0.3.0 — almacenamiento del terreno
+
+- Planos nibble uniformes compactos sin cambiar formatos de guardado o red.
+- Conversión directa de mallas retenidas y menos cálculos de normales.
+
+## 0.2.0 — backend D3D9
+
+- Ring dinámico NOOVERWRITE/DISCARD, límites de hardware, cache por perfil, invalidación y reset seguro.
+
+## 0.1.0 — base LowSpec
+
+- Launcher Win32, cuatro perfiles, D3D9 obligatorio, ventana inicial, cuadrícula gráfica variable.
+- Preset Legacy x86/SSE2, conservación de opciones ajenas, pruebas iniciales de perfiles.
