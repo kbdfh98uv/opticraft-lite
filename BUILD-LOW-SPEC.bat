@@ -17,11 +17,11 @@ if not exist "%OUT%\OptiCraft.exe" exit /b 1
 if not exist "%OUT%\OptiCraftLauncher.exe" exit /b 1
 copy /Y "resources\proto\proto.pak" "%OUT%\" >nul
 if errorlevel 1 exit /b 1
-if exist "salida\assets.pak" (
+if not exist "%OUT%\assets.pak" if exist "salida\assets.pak" (
     copy /Y "salida\assets.pak" "%OUT%\" >nul
     if errorlevel 1 exit /b 1
 )
-if exist "salida\newfeatures.pak" (
+if not exist "%OUT%\newfeatures.pak" if exist "salida\newfeatures.pak" (
     copy /Y "salida\newfeatures.pak" "%OUT%\" >nul
     if errorlevel 1 exit /b 1
 )

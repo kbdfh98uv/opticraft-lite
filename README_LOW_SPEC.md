@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.13.2. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.13.3. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 
@@ -48,7 +48,7 @@ El generador original descarga y verifica recursos y overlays en su caché; cons
 
 ## 3. Compilación manual y actualización
 
-Para una instalación ya configurada, cerrar juego y launcher, respaldar ejecutables y mundos, conservar `external/`, `build/`, `bin/` y recursos. Desde un checkout Git, revisar `git status` y actualizar con `git pull --ff-only` si no hay cambios locales incompatibles. El script incremental utiliza dos trabajos y puede recompilar el checkout actualizado. El nombre anterior permanece como alias:
+Para una instalación ya configurada, cerrar juego y launcher, respaldar ejecutables y mundos, conservar `external/`, `build/`, `bin/` y recursos. Desde un checkout Git, revisar `git status` y actualizar con `git pull --ff-only` si no hay cambios locales incompatibles. El script incremental reutiliza la selección de CMake, GCC x86 y Ninja del primer build (dos trabajos por defecto) y puede recompilar el checkout actualizado. El nombre anterior permanece como alias:
 
 ```powershell
 .\RECOMPILAR.bat
@@ -67,9 +67,12 @@ if ($LASTEXITCODE -eq 0) {
 
 El preset ya contiene esas opciones y activa PC_LEGACY_BUILD. Los argumentos entre comillas evitan el problema observado con PowerShell y el valor 3.5. Desactivar los módulos de OpenAL evita el error de GCC 16.2.0 en std.cc/std.compat.cc con -Werror=undef. Si persiste una caché incompatible, repetir la configuración con `cmake --fresh` antes de `--preset`; no borrar dependencias ni mundos. Una advertencia de variable CMAKE_CXX_MODULE_STD sin utilizar no es fatal.
 
-El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BUILD-LOW-SPEC.bat` copia los PAK y verifica el paquete. Si faltan assets, produce `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` y sale con código 2. No es una distribución jugable. Con recursos locales, prepara el paquete y abre el launcher. La verificación es estructural, no una prueba de ejecución.
+El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BUILD-LOW-SPEC.bat` copia los PAK y verifica el paquete. Si ya existe assets.pak o newfeatures.pak en bin, lo conserva en vez de sobrescribirlo con una copia antigua de salida/. Para sustituir un pack, copia el nuevo archivo explícitamente después de respaldar el anterior. Si faltan assets, produce `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` y sale con código 2. No es una distribución jugable. Con recursos locales, prepara el paquete y abre el launcher. La verificación es estructural, no una prueba de ejecución.
 
 ## 4. Arranque y diagnóstico
+
+Objetivo Windows: ejecutables Win32 x86/SSE2 con Direct3D 9, también para Windows 10/11 en sistemas x64 que permitan ejecutar aplicaciones x86. No se ha certificado la ejecución de esta revisión en ambos sistemas ni en todos los controladores. Windows 1.0 no es compatible con Win32/Direct3D 9; MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada, antes de recurrir a procesamiento de vértices por CPU. No se cambia a software rasterizer silenciosamente.
+
 
 En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. El botón Abrir carpeta lleva a los ejecutables, recursos y CSV. El launcher usa los colores del sistema para mantener legibles los controles; muestra el código de salida del juego y el error de Windows si no arranca. No abrirlo mientras el juego esté en ejecución. Al pulsar JUGAR se guardan el perfil, la distancia personalizada, la ventana inicial y las cuatro casillas locales (GUI nativa, greedy, captura y Rendimiento); las preferencias antiguas con solo un número o las cuatro casillas se siguen leyendo. Distancia de visión permite usar el valor del perfil o elegir 32, 48 o 64 bloques independientemente de la resolución. Aumentarla puede reducir FPS y aumentar RAM; no modifica la ventana de retención de red. Ventana inicial: según perfil, 320×240, 480×272, 640×360, 800×450, 960×540 o 1280×720. Es el tamaño solicitado a la ventana, no un nuevo tope de framebuffer; PS2/PSP conservan sus límites y 320×240 puede dificultar la lectura de la interfaz. El modo Rendimiento usa fpsLimit=0 del motor: elimina la espera específica del modo 40 FPS, pero no garantiza FPS ilimitados. La captura puede sobrescribir el CSV anterior: el launcher pide confirmación si ya existe. Guardar una copia antes de jugar. Usar sugerido selecciona un perfil según RAM física y procesadores lógicos y restablece la distancia y ventana del perfil, desactiva greedy, GUI nativa y modo Rendimiento; no modifica archivos hasta pulsar JUGAR. No es un benchmark de GPU ni una garantía de FPS. Para probar D3D9 sin cargar un mundo, desde raíz:
 

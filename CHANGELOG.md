@@ -2,6 +2,14 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.3 — recuperación D3D9 y compilación Windows
+
+- Prueba de creación HAL con parámetros independientes: si el driver rechaza AA o el formato de profundidad preferido, se intenta sin AA y con D16 compatible. Prioridad al procesamiento de vértices por hardware; no se repiten flags de hardware en GPU sin HW T&L.
+- Evita reiniciar el dispositivo perdido con un framebuffer de tamaño cero y conserva parámetros de reset ante modificaciones del driver.
+- Mallas: lectura segura de vértices incluso sin alineación; elimina la comprobación de LineLoop por vértice en geometría normal. Convierte una sola vez cada vértice de un LineLoop y copia los extremos compartidos.
+- Reutiliza las herramientas nativas en RECOMPILAR, conserva packs ya instalados en BUILD-LOW-SPEC y sincroniza etiqueta del launcher/manifiesto.
+- Validación dirigida del backend mediante mocks y políticas portables; no equivale a compilar ni ejecutar en Windows. Sin medición nueva de FPS.
+
 ## 0.13.2 — alineación 2D y robustez del muestreo
 
 - Compensa medio píxel en proyecciones ortográficas D3D9 para alinear la rasterización 2D con OpenGL; conserva perspectiva y profundidad.

@@ -187,13 +187,22 @@ bool resetDevice()
     if (g_device == nullptr)
         return false;
 
+    // Never reset a lost device against an iconified/zero-sized window.
+    // Keep its last valid back buffer and retry after the window is restored.
+    int width = 0, height = 0;
+    if (g_window) glfwGetFramebufferSize(g_window, &width, &height);
+    if (width <= 0 || height <= 0)
+        return false;
     endScene();
     releaseWorldSurfaces();
     pcD3D9CaptureStateForReset();
     updateBackBufferSize();
     pcD3D9ClearQueries();
     pcD3D9ReleaseDynamicMeshBuffer();
-    if (FAILED(g_device->Reset(&g_present)))
+    // CreateDevice/Reset take in-out parameters. Drivers may overwrite fields,
+    // including on failure. Never feed these mutated values into the next retry.
+    auto parameters = g_present;
+    if (FAILED(g_device->Reset(&parameters)))
         return false;
     if (!refreshBackBufferSize())
         return false;
@@ -258,19 +267,51 @@ bool pcD3D9Initialize(GLFWwindow* window, int requestedSamples)
                 static_cast<unsigned long>(caps.MaxSimultaneousTextures),
                 pixelShaderMajor, pixelShaderMinor, vertexShaderMajor, vertexShaderMinor);
     const DWORD commonFlags = D3DCREATE_FPU_PRESERVE;
-    const std::array<DWORD, 3> behaviorCandidates = {
-        commonFlags | (hardwareTransform ? D3DCREATE_HARDWARE_VERTEXPROCESSING : D3DCREATE_SOFTWARE_VERTEXPROCESSING),
+    const std::array<DWORD, 3> hardwareCandidates = {
+        commonFlags | D3DCREATE_HARDWARE_VERTEXPROCESSING,
         commonFlags | D3DCREATE_MIXED_VERTEXPROCESSING,
         commonFlags | D3DCREATE_SOFTWARE_VERTEXPROCESSING
     };
+    // Favor hardware transform even if that requires disabling AA. A
+    // software vertex processing device is considerably more expensive on
+    // low-end CPUs. Do not retry hardware flags on adapters lacking HW T&L.
+    const auto preferred = g_present;
+    const int preferredSamples = g_samples;
+    const bool canUseDepth16 =
+        preferred.AutoDepthStencilFormat != D3DFMT_D16 &&
+        SUCCEEDED(g_d3d->CheckDeviceFormat(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL,
+            displayMode.Format, D3DUSAGE_DEPTHSTENCIL, D3DRTYPE_SURFACE, D3DFMT_D16)) &&
+        SUCCEEDED(g_d3d->CheckDepthStencilMatch(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL,
+            displayMode.Format, displayMode.Format, D3DFMT_D16));
 
     HRESULT result = E_FAIL;
-    for (DWORD behavior : behaviorCandidates)
+    for (std::size_t mode = hardwareTransform ? 0 : 2; mode < hardwareCandidates.size(); ++mode)
     {
-        result = g_d3d->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, hwnd, behavior,
-                                     &g_present, &g_device);
-        if (SUCCEEDED(result))
-            break;
+        // Drivers sometimes advertise an AA/depth format and then reject
+        // CreateDevice. Try a non-AA buffer and finally compatible D16.
+        for (int fallback = 0; fallback < 3; ++fallback)
+        {
+            if ((fallback == 1 && preferredSamples == 0) ||
+                (fallback == 2 && !canUseDepth16))
+                continue;
+            auto requested = preferred;
+            const int samples = fallback == 0 ? preferredSamples : 0;
+            requested.MultiSampleType = sampleTypeForCount(samples);
+            requested.MultiSampleQuality = 0;
+            if (fallback == 2)
+                requested.AutoDepthStencilFormat = D3DFMT_D16;
+            auto parameters = requested;
+            result = g_d3d->CreateDevice(D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, hwnd,
+                                         hardwareCandidates[mode], &parameters, &g_device);
+            if (SUCCEEDED(result) && g_device)
+            {
+                g_present = requested;
+                g_samples = samples;
+                break;
+            }
+            if (g_device) { g_device->Release(); g_device = nullptr; }
+        }
+        if (g_device) break;
     }
 
     if (FAILED(result) || g_device == nullptr)

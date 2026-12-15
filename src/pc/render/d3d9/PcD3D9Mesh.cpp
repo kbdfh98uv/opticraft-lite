@@ -38,14 +38,16 @@ void readPosition(const unsigned char* source, bool positionShort, float& x, flo
 {
     if (positionShort)
     {
-        const std::int16_t* values = reinterpret_cast<const std::int16_t*>(source);
+        std::int16_t values[3];
+        std::memcpy(values, source, sizeof(values));
         x = static_cast<float>(values[0]);
         y = static_cast<float>(values[1]);
         z = static_cast<float>(values[2]);
         return;
     }
 
-    const float* values = reinterpret_cast<const float*>(source);
+    float values[3];
+    std::memcpy(values, source, sizeof(values));
     x = values[0];
     y = values[1];
     z = values[2];
@@ -76,7 +78,8 @@ void readTexCoord(const unsigned char* source, const RenderInterleavedMesh& mesh
         v = 0.0f;
         return;
     }
-    const float* values = reinterpret_cast<const float*>(source + mesh.texCoordOffset);
+    float values[2];
+    std::memcpy(values, source + mesh.texCoordOffset, sizeof(values));
     u = values[0];
     v = values[1];
 }
@@ -89,7 +92,8 @@ void readBrightness(const unsigned char* source, const RenderInterleavedMesh& me
         v = 0.0f;
         return;
     }
-    const std::int16_t* values = reinterpret_cast<const std::int16_t*>(source + mesh.brightnessOffset);
+    std::int16_t values[2];
+    std::memcpy(values, source + mesh.brightnessOffset, sizeof(values));
     u = static_cast<float>(values[0]);
     v = static_cast<float>(values[1]);
 }
@@ -135,16 +139,6 @@ int outputVertexCount(RenderPrimitive primitive, int count)
     if (primitive == RenderPrimitive::LineLoop)
         return count <= INT_MAX / 2 ? count * 2 : 0;
     return count;
-}
-
-int sourceIndexForOutput(RenderPrimitive primitive, int outputIndex)
-{
-    if (primitive == RenderPrimitive::LineLoop)
-    {
-        const int edge = outputIndex / 2;
-        return (outputIndex & 1) == 0 ? edge : edge + 1;
-    }
-    return outputIndex;
 }
 
 IDirect3DVertexBuffer9* g_dynamicVertexBuffer = nullptr;
@@ -323,13 +317,8 @@ void convertMeshVertices(const RenderInterleavedMesh& mesh, const float* fallbac
     const unsigned char* base = static_cast<const unsigned char*>(mesh.data) +
                                 static_cast<std::size_t>(mesh.first) * static_cast<std::size_t>(mesh.stride);
 
-    for (int outputIndex = 0; outputIndex < out.vertexCount; ++outputIndex)
+    const auto convert = [&](const unsigned char* source, unsigned char* destination)
     {
-        int sourceIndex = sourceIndexForOutput(mesh.primitive, outputIndex);
-        if (mesh.primitive == RenderPrimitive::LineLoop && sourceIndex == mesh.count)
-            sourceIndex = 0;
-        const unsigned char* source = base + static_cast<std::size_t>(sourceIndex) * static_cast<std::size_t>(mesh.stride);
-
         float x = 0.0f, y = 0.0f, z = 0.0f;
         float nx = 0.0f, ny = 1.0f, nz = 0.0f;
         float u0 = 0.0f, v0 = 0.0f, u1 = 0.0f, v1 = 0.0f;
@@ -341,7 +330,6 @@ void convertMeshVertices(const RenderInterleavedMesh& mesh, const float* fallbac
             ? readColor(source + mesh.colorOffset)
             : D3DCOLOR_ARGB(255, 255, 255, 255);
 
-        unsigned char* destination = output + static_cast<std::size_t>(outputIndex) * out.stride;
         if (useNormals)
         {
             VertexNormal vertex{x, y, z, nx, ny, nz, color, u0, v0, u1, v1};
@@ -352,8 +340,30 @@ void convertMeshVertices(const RenderInterleavedMesh& mesh, const float* fallbac
             VertexBasic vertex{x, y, z, color, u0, v0, u1, v1};
             std::memcpy(destination, &vertex, sizeof(vertex));
         }
-    }
+    };
 
+    if (mesh.primitive == RenderPrimitive::LineLoop)
+    {
+        // Adjacent edges share the same converted vertex. Convert each
+        // original vertex once, then copy it to the neighboring endpoint.
+        convert(base, output);
+        for (int i = 1; i < mesh.count; ++i)
+        {
+            auto* end = output + (static_cast<std::size_t>(i) * 2 - 1) * out.stride;
+            convert(base + static_cast<std::size_t>(i) * mesh.stride, end);
+            std::memcpy(end + out.stride, end, out.stride);
+        }
+        std::memcpy(output + static_cast<std::size_t>(out.vertexCount - 1) * out.stride,
+                    output, out.stride);
+    }
+    else
+    {
+        // All other primitives preserve vertex order. No per-vertex
+        // primitive dispatch or closing-edge check in the common path.
+        for (int i = 0; i < out.vertexCount; ++i)
+            convert(base + static_cast<std::size_t>(i) * mesh.stride,
+                    output + static_cast<std::size_t>(i) * out.stride);
+    }
 }
 }
 

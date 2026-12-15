@@ -60,6 +60,30 @@ int main(){
             if(primitive==RenderPrimitive::LineLoop){std::memcpy(&x,retained->vertexBuffer->data.data()+15*retained->stride,4);check(x==-1.0f);}
         }
     }
+    // A deliberately unaligned byte stream is legal; compare all fields
+    // against aligned single-vertex conversion and verify edge closure.
+    std::vector<unsigned char> unaligned(1+sizeof(v)); std::memcpy(unaligned.data()+1,v,sizeof(v));
+    for (unsigned mask=0;mask<16;++mask) {
+        RenderInterleavedMesh input;input.data=unaligned.data()+1;input.stride=sizeof(V);input.first=1;input.count=8;
+        input.positionShort=true;input.primitive=RenderPrimitive::LineLoop;
+        input.hasTexture=mask&1;input.texCoordOffset=offsetof(V,uv);input.hasColor=mask&2;input.colorOffset=offsetof(V,rgba);
+        input.hasNormals=mask&4;input.normalOffset=offsetof(V,n);input.hasBrightness=mask&8;input.brightnessOffset=offsetof(V,light);
+        PcD3D9PreparedMesh loop;check(pcD3D9PrepareMesh(input,nullptr,loop));
+        check(loop.vertexCount==16);
+        input.data=v;input.primitive=RenderPrimitive::Points;input.count=1;
+        for (int i=0;i<16;++i) {
+            input.first=1+(i/2+i%2)%8;
+            PcD3D9PreparedMesh point;check(pcD3D9PrepareMesh(input,nullptr,point));
+            check(std::memcmp(loop.vertices.data()+i*loop.stride,point.vertices.data(),loop.stride)==0);
+        }
+    }
+    // Float positions/UVs can also begin at odd offsets.
+    std::vector<unsigned char> floats(1+sizeof(float)*5); float fv[5]={1.25f,-2.5f,3.75f,0.25f,0.5f};
+    std::memcpy(floats.data()+1,fv,sizeof(fv));
+    RenderInterleavedMesh input;input.data=floats.data()+1;input.stride=sizeof(fv);input.count=1;
+    input.primitive=RenderPrimitive::Points;input.hasTexture=true;input.texCoordOffset=12;
+    PcD3D9PreparedMesh point;check(pcD3D9PrepareMesh(input,nullptr,point));
+    check(std::memcmp(point.vertices.data(),fv,12)==0 && std::memcmp(point.vertices.data()+16,fv+3,8)==0);
     source.count=16;source.first=0;auto retained=pcD3D9CreateRetainedMesh(&device,source,normal);
     check(retained && retained->stride==44 && retained->vertexBuffer->data.size()==16*44);
     check(!pcD3D9CreateRetainedMesh(nullptr,source,nullptr));source.count=0;check(!pcD3D9CreateRetainedMesh(&device,source,nullptr));

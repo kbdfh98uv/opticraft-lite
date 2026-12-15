@@ -11,6 +11,7 @@ cd /d "%~dp0\.."
 
 set "CMAKE_EXE="
 for %%C in (
+    "C:\msys64\mingw32\bin\cmake.exe"
     "%ProgramFiles%\CMake\bin\cmake.exe"
     "%ProgramFiles(x86)%\CMake\bin\cmake.exe"
     "%ProgramFiles%\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin\cmake.exe"
@@ -25,6 +26,8 @@ if not defined CMAKE_EXE (
     set "CMAKE_EXE=cmake"
 )
 echo Using cmake: !CMAKE_EXE!
+"!CMAKE_EXE!" --version >nul 2>nul
+if errorlevel 1 goto :fail
 
 if /I "%~1"=="clean" (
     if exist "build\gcc32-legacy-release" rmdir /s /q "build\gcc32-legacy-release"
@@ -55,16 +58,16 @@ if errorlevel 1 (
 )
 REM --- ninja ---------------------------------------------------------------
 set "NINJA_EXE="
-for /f "delims=" %%N in ('where ninja 2^>nul') do if not defined NINJA_EXE set "NINJA_EXE=%%N"
 for %%N in (
+    "C:\msys64\mingw32\bin\ninja.exe"
     "C:\msys64\ucrt64\bin\ninja.exe"
     "C:\msys64\mingw64\bin\ninja.exe"
-    "C:\msys64\mingw32\bin\ninja.exe"
     "%ProgramFiles%\Microsoft Visual Studio\2022\Community\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
     "%ProgramFiles%\Microsoft Visual Studio\2022\Professional\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja\ninja.exe"
 ) do (
     if not defined NINJA_EXE if exist %%N set "NINJA_EXE=%%~N"
 )
+if not defined NINJA_EXE for /f "delims=" %%N in ('where ninja 2^>nul') do if not defined NINJA_EXE set "NINJA_EXE=%%N"
 if not defined NINJA_EXE (
     echo ERROR: no ninja on PATH and none found under C:\msys64 or Visual Studio.
     echo        Install it with: pacman -S mingw-w64-ucrt-x86_64-ninja

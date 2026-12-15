@@ -98,13 +98,25 @@ struct IDirect3DDevice9 {
     HRESULT DrawPrimitive(D3DPRIMITIVETYPE,UINT base,UINT prim){if(!vb||prim>caps.MaxPrimitiveCount||std::uint64_t(base)*stride>=vb->data.size())return E_FAIL;draws.push_back({static_cast<INT>(base),0,prim,false});return S_OK;}
 };
 
+struct MockDeviceAttempt { DWORD behavior; D3DPRESENT_PARAMETERS parameters; };
+inline std::vector<MockDeviceAttempt> mockDeviceAttempts;
+inline bool mockHardwareTransform=false, mockRejectAA=false, mockRequireDepth16=false,
+    mockRejectHardware=false, mockRejectAllDevices=false, mockMutateParameters=false;
 struct IDirect3D9 {
     HRESULT CheckDeviceFormat(int,int,int,int,int,int){return S_OK;}
     HRESULT CheckDepthStencilMatch(int,int,int,int,int){return S_OK;}
     HRESULT CheckDeviceMultiSampleType(int,int,int,int,int,DWORD* q){*q=1;return S_OK;}
     HRESULT GetAdapterDisplayMode(int,D3DDISPLAYMODE* m){*m={};return S_OK;}
-    HRESULT GetDeviceCaps(int,int,D3DCAPS9* c){*c={};return S_OK;}
-    HRESULT CreateDevice(int,int,HWND,DWORD,D3DPRESENT_PARAMETERS* p,IDirect3DDevice9** d){*d=new IDirect3DDevice9;(*d)->width=p->BackBufferWidth;(*d)->height=p->BackBufferHeight;return S_OK;}
+    HRESULT GetDeviceCaps(int,int,D3DCAPS9* c){*c={};if(mockHardwareTransform)c->DevCaps=D3DDEVCAPS_HWTRANSFORMANDLIGHT;return S_OK;}
+    HRESULT CreateDevice(int,int,HWND,DWORD behavior,D3DPRESENT_PARAMETERS* p,IDirect3DDevice9** d){
+        mockDeviceAttempts.push_back({behavior,*p}); *d=nullptr;
+        bool reject=mockRejectAllDevices || (mockRejectAA && p->MultiSampleType!=D3DMULTISAMPLE_NONE) ||
+          (mockRequireDepth16 && p->AutoDepthStencilFormat!=D3DFMT_D16) ||
+          (mockRejectHardware && !(behavior&D3DCREATE_SOFTWARE_VERTEXPROCESSING));
+        if(!reject){*d=new IDirect3DDevice9;(*d)->width=p->BackBufferWidth;(*d)->height=p->BackBufferHeight;}
+        if(mockMutateParameters) {*p={};}
+        return reject?E_FAIL:S_OK;
+    }
     void Release(){delete this;}
 };
 inline IDirect3D9* Direct3DCreate9(int){return new IDirect3D9;}

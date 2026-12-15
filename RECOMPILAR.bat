@@ -1,15 +1,14 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-set "PATH=C:\msys64\mingw32\bin;%PATH%"
 if not exist "CMakePresets.json" exit /b 1
 if not exist "build\gcc32-legacy-release\CMakeCache.txt" (
     echo Falta la compilacion previa. Ejecuta BUILD-LOW-SPEC.bat primero.
     exit /b 1
 )
-cmake --preset gcc32-legacy-release "-DCMAKE_POLICY_VERSION_MINIMUM=3.5" "-DALSOFT_ENABLE_MODULES=OFF" "-DCMAKE_CXX_SCAN_FOR_MODULES=OFF" "-DCMAKE_CXX_MODULE_STD=OFF"
-if errorlevel 1 exit /b 1
-cmake --build --preset gcc32-legacy-release --parallel 2
+REM Reuse exactly the native toolchain chosen for the first build.
+set "LOW_SPEC_NONINTERACTIVE=1"
+call "tools\build gcc - release32 - ultralowend.bat"
 if errorlevel 1 exit /b 1
 if not exist "bin\gcc32-legacy-release\OptiCraft.exe" exit /b 1
 if not exist "bin\gcc32-legacy-release\OptiCraftLauncher.exe" exit /b 1
