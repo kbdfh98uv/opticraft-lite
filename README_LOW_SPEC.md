@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.10.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.11.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 
@@ -71,7 +71,7 @@ El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BU
 
 ## 4. Arranque y diagnóstico
 
-En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. No abrirlo mientras el juego esté en ejecución. Al pulsar JUGAR se guardan el perfil y las cuatro casillas locales (GUI nativa, greedy, captura y Rendimiento); las preferencias antiguas con solo un número se siguen leyendo. El modo Rendimiento usa fpsLimit=0 del motor: elimina la espera específica del modo 40 FPS, pero no garantiza FPS ilimitados. La captura puede sobrescribir el CSV anterior: el launcher pide confirmación si ya existe. Guardar una copia antes de jugar. Usar sugerido selecciona un perfil según RAM física y procesadores lógicos y desactiva greedy, GUI nativa y modo Rendimiento; no modifica archivos hasta pulsar JUGAR. No es un benchmark de GPU ni una garantía de FPS. Para probar D3D9 sin cargar un mundo, desde raíz:
+En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. No abrirlo mientras el juego esté en ejecución. Al pulsar JUGAR se guardan el perfil, la distancia personalizada y las cuatro casillas locales (GUI nativa, greedy, captura y Rendimiento); las preferencias antiguas con solo un número o las cuatro casillas se siguen leyendo. Distancia de visión permite usar el valor del perfil o elegir 32, 48 o 64 bloques independientemente de la resolución. Aumentarla puede reducir FPS y aumentar RAM; no modifica la ventana de retención de red. El modo Rendimiento usa fpsLimit=0 del motor: elimina la espera específica del modo 40 FPS, pero no garantiza FPS ilimitados. La captura puede sobrescribir el CSV anterior: el launcher pide confirmación si ya existe. Guardar una copia antes de jugar. Usar sugerido selecciona un perfil según RAM física y procesadores lógicos y restablece la distancia del perfil, desactiva greedy, GUI nativa y modo Rendimiento; no modifica archivos hasta pulsar JUGAR. No es un benchmark de GPU ni una garantía de FPS. Para probar D3D9 sin cargar un mundo, desde raíz:
 
 ```powershell
 .\VERIFY-D3D9.bat

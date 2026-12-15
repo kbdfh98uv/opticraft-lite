@@ -13,9 +13,18 @@ inline constexpr std::array<Profile, 4> profiles{{
     {"PS2", 640, 360, 32, false, false, 2},
     {"PSP extremo", 480, 272, 32, false, false, 2},
 }};
+inline constexpr std::array<int,4> distanceChoices{{0,32,48,64}};
+inline constexpr bool validDistance(int value) {
+    return value==0 || value==32 || value==48 || value==64;
+}
+inline Profile effectiveProfile(Profile p, int distance) {
+    if (validDistance(distance) && distance!=0) p.distance=distance;
+    return p;
+}
 struct Preferences {
     int profile = 1;
     bool nativeGui = false, greedy = false, capture = false, performance = false;
+    int distance = 0;
 };
 inline Preferences readPreferences(std::istream& in) {
     Preferences p;
@@ -26,12 +35,14 @@ inline Preferences readPreferences(std::istream& in) {
     if (in >> g >> m >> c >> f && (g == 0 || g == 1) && (m == 0 || m == 1) &&
         (c == 0 || c == 1) && (f == 0 || f == 1)) {
         p.nativeGui = g != 0; p.greedy = m != 0; p.capture = c != 0; p.performance = f != 0;
+        int distance;
+        if (in >> distance && validDistance(distance)) p.distance=distance;
     }
     return p;
 }
 inline void writePreferences(std::ostream& out, const Preferences& p) {
     out << p.profile << ' ' << int(p.nativeGui) << ' ' << int(p.greedy) << ' '
-        << int(p.capture) << ' ' << int(p.performance) << '\n';
+        << int(p.capture) << ' ' << int(p.performance) << ' ' << p.distance << '\n';
 }
 using Options = std::map<std::string, std::string>;
 inline Options profileOptions(const Profile& p, bool performance = false) {

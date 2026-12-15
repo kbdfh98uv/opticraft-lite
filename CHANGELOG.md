@@ -2,6 +2,13 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.11.0 — distancia personalizada y copia de texturas
+
+- Launcher: selección de distancia de visión independiente (según perfil, 32, 48 o 64 bloques), con persistencia compatible con preferencias anteriores y resumen efectivo.
+- Usar sugerido vuelve a la distancia del perfil; no cambia las ventanas de caché y descarga de chunks.
+- D3D9 greedy: copia por filas para tiles de 16 píxeles de ancho en BGRA32 y precálculo de columnas para otros tamaños y ARGB4444; se conserva nearest-neighbour, pitch y formato.
+- Pruebas dirigidas de preferencias, copia y backend D3D9 simulado: 3/3 Release y ASan/UBSan; 256 configuraciones y 324 casos diferenciales. La CI completa de v0.10 terminó correctamente en Release y sanitizadores.
+
 ## 0.10.0 — recomendación de hardware y compactación
 
 - Launcher: muestra RAM y procesadores lógicos, botón de perfil sugerido conservador, confirmación antes de sobrescribir telemetría y evita escrituras de opciones idénticas.

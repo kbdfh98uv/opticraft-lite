@@ -11,6 +11,7 @@
 #include "pc/render/d3d9/PcD3D9LowSpecPolicy.h"
 #include "pc/render/d3d9/PcD3D9TexturePacking.h"
 #include "pc/render/d3d9/PcD3D9RepeatTiles.h"
+#include "pc/render/d3d9/PcD3D9RepeatCopy.h"
 #include <array>
 #include <unordered_map>
 #include <vector>
@@ -63,19 +64,7 @@ bool copyRepeatTile(IDirect3DTexture9* atlas,IDirect3DTexture9* tile,int tileInd
     D3DLOCKED_RECT src{},dst{};
     if(FAILED(atlas->LockRect(0,&src,&region,D3DLOCK_READONLY)))return false;
     if(FAILED(tile->LockRect(0,&dst,nullptr,0))){atlas->UnlockRect(0);return false;}
-    const int bytes=desc.Format==D3DFMT_A4R4G4B4?2:4;
-    const bool valid=src.pBits&&dst.pBits&&src.Pitch>=w*bytes&&dst.Pitch>=kRepeatSize*4;
-    if(valid){
-        for(int row=0;row<kRepeatSize;++row){
-            const auto* line=static_cast<const unsigned char*>(src.pBits)+std::size_t((row*h)/kRepeatSize)*src.Pitch;
-            auto* dest=static_cast<unsigned char*>(dst.pBits)+std::size_t(row)*dst.Pitch;
-            for(int col=0;col<kRepeatSize;++col){
-                const auto* pixel=line+((col*w)/kRepeatSize)*bytes;
-                if(bytes==4)std::memcpy(dest+col*4,pixel,4);
-                else{const unsigned packed=unsigned(pixel[0])|(unsigned(pixel[1])<<8);for(unsigned c=0;c<4;++c)dest[col*4+c]=static_cast<unsigned char>(((packed>>(c*4))&15u)*17u);}
-            }
-        }
-    }
+    const bool valid=d3d9low::copyRepeatPixels(src.pBits,w,h,src.Pitch,dst.pBits,dst.Pitch,desc.Format==D3DFMT_A4R4G4B4);
     const bool dstOk=SUCCEEDED(tile->UnlockRect(0));
     const bool srcOk=SUCCEEDED(atlas->UnlockRect(0));
     return valid&&dstOk&&srcOk;

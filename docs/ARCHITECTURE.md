@@ -46,3 +46,7 @@ La búsqueda de visibilidad conserva orden y límites de los seis vecinos, sin l
 ## Cambios v0.10
 
 La compactación de caras supervivientes agrupa los memmove por rachas contiguas; por ejemplo, 128 caras consecutivas posteriores a una cara eliminada requieren una llamada en lugar de 128. No cambia bytes, orden ni geometría. Es una reducción de llamadas, no una medida de FPS. Se descartó la variante de agrupación de materiales con un único Group porque los microbenchmarks mostraron regresión frente a v0.9. El launcher consulta RAM total visible para Windows y procesadores lógicos; su política sugiere PSP para <=1 GiB o un procesador, PS2 para <=2 GiB, PC antigua para <=4 GiB o <=2 procesadores, Equilibrado en el resto; si faltan datos sugiere PC antigua. No mide GPU ni habilita experimentos automáticamente.
+
+## Cambios v0.11
+
+La distancia del perfil es configurable (32/48/64 bloques) sin cambiar resolución, presupuesto D3D9 ni radios de retención de chunks. La cuadrícula gráfica pasa entre 125, 245 y 405 secciones según el ajuste; el valor por defecto sigue siendo el del perfil. En D3D9 los tiles repetibles de 16 píxeles de ancho y formato BGRA32 se copian por filas respetando pitch; en el resto de tamaños se calculan los 16 offsets horizontales una vez antes del bucle. ARGB4444 conserva la expansión de nibbles y todos los formatos conservan las coordenadas de nearest-neighbour originales. El número de copias de 4 bytes baja de 256 a 16 copias de 64 bytes en la ruta rápida (comparación de código, no tiempo medido).
