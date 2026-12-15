@@ -8,6 +8,8 @@ REM misleading "the C compiler is broken" when the compiler is perfectly fine.
 REM See build wii.bat for the same fix applied to the Wii preset.
 setlocal enabledelayedexpansion
 cd /d "%~dp0\.."
+set "BUILD_PRESET=gcc32-legacy-release"
+if /I "%~1"=="retro-xp-probe" set "BUILD_PRESET=gcc32-retro-xp-probe"
 
 set "CMAKE_EXE="
 for %%C in (
@@ -81,11 +83,11 @@ REM injects it via CMAKE_CXX_FLAGS, so this wrapper does the same -- without
 REM it the game sources fail with "No such file or directory". The preset's
 REM own -m32 -msse2 -mfpmath=sse must be repeated here: a command-line -D
 REM replaces the preset value instead of appending to it.
-"!CMAKE_EXE!" --preset gcc32-legacy-release -DCMAKE_MAKE_PROGRAM="!NINJA_EXE!" "-DCMAKE_CXX_FLAGS=-m32 -msse2 -mfpmath=sse"
+"!CMAKE_EXE!" --preset !BUILD_PRESET! -DCMAKE_MAKE_PROGRAM="!NINJA_EXE!" "-DCMAKE_CXX_FLAGS=-m32 -msse2 -mfpmath=sse"
 if errorlevel 1 goto :fail
 
 if not defined LOW_SPEC_BUILD_JOBS set "LOW_SPEC_BUILD_JOBS=2"
-"!CMAKE_EXE!" --build --preset gcc32-legacy-release --parallel !LOW_SPEC_BUILD_JOBS!
+"!CMAKE_EXE!" --build --preset !BUILD_PRESET! --parallel !LOW_SPEC_BUILD_JOBS!
 if errorlevel 1 goto :fail
 
 if not defined LOW_SPEC_NONINTERACTIVE pause

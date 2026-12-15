@@ -1,5 +1,9 @@
 #include "platform/Input.h"
 
+#include "pc/lwjgl/Display.h"
+#include "pc/lwjgl/Mouse.h"
+
+#if !defined(OPTICRAFT_PC_NO_GAMEPAD)
 #include "platform/Log.h"
 
 #include <SDL3/SDL_error.h>
@@ -8,9 +12,7 @@
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_joystick.h>
 
-#include "pc/lwjgl/Display.h"
 #include "pc/lwjgl/Keyboard.h"
-#include "pc/lwjgl/Mouse.h"
 
 #include <chrono>
 #include <cmath>
@@ -541,6 +543,15 @@ void platformPollGamepad(bool menuContext)
         s_prevTrigger[i] = down;
     }
 }
+
+#else
+// The retro probe is keyboard/mouse-only. Report genuinely disconnected
+// controllers without polling, allocation, locks or SDL initialization.
+PlatformTextInputSnapshot platformTextInputSnapshot(int) { return {}; }
+PlatformGamepadSnapshot platformGamepadSnapshot(int) { return {}; }
+PlatformGamepadSnapshot platformRawGamepadSnapshot(int) { return {}; }
+void platformPollGamepad(bool) {}
+#endif
 
 int platformMenuPad()
 {

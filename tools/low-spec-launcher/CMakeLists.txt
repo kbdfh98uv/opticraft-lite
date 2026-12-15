@@ -19,6 +19,12 @@ if(WIN32 AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_
     if(MINGW)
         target_link_options(OptiCraftLauncher PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
+    if(PC_RETRO_XP_PROBE)
+        target_compile_definitions(OptiCraftLauncher PRIVATE
+            PC_RETRO_XP_PROBE=1 WINVER=0x0501 _WIN32_WINNT=0x0501)
+        target_link_options(OptiCraftLauncher PRIVATE
+            -Wl,--major-subsystem-version,5,--minor-subsystem-version,1)
+    endif()
     if(TARGET OptiCraft)
         add_custom_command(TARGET OptiCraftLauncher POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:OptiCraft>"
@@ -104,3 +110,18 @@ if(NOT WIN32)
     target_include_directories(LowSpecD3D9ProjectionTests PRIVATE ../../src mock-d3d9)
     add_test(NAME LowSpecD3D9ProjectionTests COMMAND LowSpecD3D9ProjectionTests)
 endif()
+
+
+# Exercise the actual stripped PC input translation unit without SDL or GLFW.
+add_executable(LowSpecRetroInputTests RetroInputTests.cpp ../../src/platform/InputBackend_PC.cpp)
+target_compile_features(LowSpecRetroInputTests PRIVATE cxx_std_17)
+target_compile_definitions(LowSpecRetroInputTests PRIVATE OPTICRAFT_PC_NO_GAMEPAD=1)
+target_include_directories(LowSpecRetroInputTests PRIVATE ../../src)
+add_test(NAME LowSpecRetroInputTests COMMAND LowSpecRetroInputTests)
+
+
+add_executable(LowSpecRetroSoundTests RetroSoundTests.cpp ../../src/platform/audio/SoundManager_PC.cpp)
+target_compile_features(LowSpecRetroSoundTests PRIVATE cxx_std_17)
+target_compile_definitions(LowSpecRetroSoundTests PRIVATE PC_RETRO_XP_PROBE=1 NO_SOUND=1)
+target_include_directories(LowSpecRetroSoundTests PRIVATE ../../src ../../src/net/minecraft/src)
+add_test(NAME LowSpecRetroSoundTests COMMAND LowSpecRetroSoundTests)

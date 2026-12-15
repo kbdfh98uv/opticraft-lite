@@ -248,6 +248,19 @@ set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
 add_subdirectory(external/glad EXCLUDE_FROM_ALL)
 add_subdirectory(external/zlib EXCLUDE_FROM_ALL)
 
+# Experimental NT 5.1 probe: do not mistake a PE header or successful
+# compilation for compatibility. This removes two large optional dependencies
+# while retaining the normal PC renderer, window/input and game logic.
+option(PC_RETRO_XP_PROBE "Experimental Windows XP x86 loader probe (no audio/gamepad)" OFF)
+if(PC_RETRO_XP_PROBE)
+    if(NOT WIN32 OR NOT PC_LEGACY_BUILD OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4 OR
+       NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        message(FATAL_ERROR "PC_RETRO_XP_PROBE requires Windows MinGW x86 and PC_LEGACY_BUILD")
+    endif()
+    message(WARNING "XP probe only: audio/gamepad compiled out; actual XP compatibility is NOT certified")
+endif()
+
+if(NOT PC_RETRO_XP_PROBE)
 # SDL3 (external/SDL3 submodule, zlib license): gamepad input ONLY -- etapa 3
 # of the 2026-10 SDL->GLFW/OpenAL/SDL3 migration. Window, GL context and
 # keyboard/mouse stay on GLFW, audio stays on OpenAL, and desktop sockets
@@ -267,6 +280,7 @@ set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
 set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/SDL3 EXCLUDE_FROM_ALL)
+endif()
 
 # GLFW (external/glfw submodule, zlib license): window + GL context +
 # keyboard/mouse for the desktop target -- etapa 1 of the 2026-10
@@ -279,6 +293,7 @@ set(GLFW_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(GLFW_BUILD_DOCS OFF CACHE BOOL "" FORCE)
 add_subdirectory(external/glfw EXCLUDE_FROM_ALL)
 
+if(NOT PC_RETRO_XP_PROBE)
 # OpenAL-soft (external/openal-soft submodule, LGPL-2.0-or-later): the desktop
 # audio output -- etapa 2 of the 2026-10 SDL->GLFW/OpenAL/SDL3 migration.
 # SoundManager_PC keeps its own software mixer (same buses/attenuation math
@@ -323,6 +338,8 @@ if(TARGET OpenAL AND CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         )
     endif()
 endif()
+
+endif() # not PC_RETRO_XP_PROBE
 
 # --- Microsoft account login ------------------------------------------------
 # The flow itself is common code (src/net/minecraft/src/MicrosoftAuthFlow.cpp
@@ -391,6 +408,10 @@ endif()
 
 # Each public platform facade has exactly one implementation in this target.
 opticraft_select_platform_backends(OPTICRAFT_COMMON_SOURCES PC PC PC)
+if(PC_RETRO_XP_PROBE)
+    # No music worker, thread or large ring buffer in the silent probe.
+    list(FILTER OPTICRAFT_COMMON_SOURCES EXCLUDE REGEX "PcMusicStream[.]cpp$")
+endif()
 
 # Unified diagnostic verbosity, the same knob cmake/ps2.cmake and cmake/wii.cmake
 # expose. The desktop target left it undefined, so platform/Log.h fell back to 0
@@ -470,15 +491,29 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/external/zlib/contrib/minizip"
 )
 
+if(NOT PC_RETRO_XP_PROBE)
+    set(OPTICRAFT_PC_MEDIA_LIBS OpenAL::OpenAL SDL3::SDL3)
+else()
+    set(OPTICRAFT_PC_MEDIA_LIBS "")
+endif()
+
 target_link_libraries(OptiCraft PRIVATE
     glad
     glfw
-    OpenAL::OpenAL
-    SDL3::SDL3
+    ${OPTICRAFT_PC_MEDIA_LIBS}
     zlibstatic
     OpenGL::GL
     Threads::Threads
 )
+
+if(PC_RETRO_XP_PROBE)
+    target_compile_definitions(OptiCraft PRIVATE
+        PC_RETRO_XP_PROBE=1 OPTICRAFT_PC_NO_GAMEPAD=1 NO_SOUND=1
+        WINVER=0x0501 _WIN32_WINNT=0x0501 PSAPI_VERSION=1)
+    # Header only; the linked imports and real guest execution still must pass.
+    target_link_options(OptiCraft PRIVATE
+        -Wl,--major-subsystem-version,5,--minor-subsystem-version,1)
+endif()
 
 # Microsoft login: attach the vendored TLS transport to the desktop target.
 # mbedcrypto/mbedx509/mbedtls are the in-tree static libraries from
@@ -554,7 +589,12 @@ foreach(config Debug Release RelWithDebInfo MinSizeRel)
     )
 endforeach()
 
-if(PC_LEGACY_BUILD)
+if(PC_RETRO_XP_PROBE)
+    set_target_properties(OptiCraft PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY_RELEASE
+        "${CMAKE_CURRENT_SOURCE_DIR}/bin/gcc32-retro-xp-probe"
+    )
+elseif(PC_LEGACY_BUILD)
     set_target_properties(OptiCraft PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY_RELEASE
         "${CMAKE_CURRENT_SOURCE_DIR}/bin/gcc32-legacy-release"

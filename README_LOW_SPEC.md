@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.13.3. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.13.4. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 
@@ -86,6 +86,12 @@ El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabili
 
 [LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en main cuando cambian fuentes o archivos de compilación relevantes, y también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio privado. Restaura dependencias, compila, ejecuta CTest y comprueba carga de ambos EXE con --help y --self-test; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
 
-## 6. Datos personales
+## 6. Windows retro (experimental)
+
+Consulta [plan y prueba de Windows antiguos](docs/WINDOWS_RETRO.md). El preset
+`gcc32-retro-xp-probe` es **separado, sin sonido ni mandos, no certificado**.
+No sustituye la compilación principal.
+
+## 7. Datos personales
 
 El launcher conserva opciones ajenas al perfil, crea options.low-spec.bak una vez y no borra mundos, servers.dat ni accounts.nbt. Para restaurar opciones, cerrar el juego y copiar el respaldo sobre options.txt. Nunca subir accounts.json/accounts.nbt, tokens ni mundos personales. Los recursos descargados, archivos de compilación y paquetes locales no deben versionarse.

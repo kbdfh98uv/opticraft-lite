@@ -135,7 +135,11 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         titleFont=CreateFontW(-30,0,0,0,FW_BOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
         HWND title=control(hwnd,L"STATIC",L"OPTICRAFT LITE",0,24,10,410,38);
         SendMessageW(title,WM_SETFONT,reinterpret_cast<WPARAM>(titleFont),TRUE);
-        control(hwnd,L"STATIC",L"v0.13.3  |  DirectX 9  |  x86 / SSE2",0,25,50,420,24);
+#if defined(PC_RETRO_XP_PROBE)
+        control(hwnd,L"STATIC",L"XP experimental | Sin audio/mando | D3D9",0,25,50,420,24);
+#else
+        control(hwnd,L"STATIC",L"v0.13.4  |  DirectX 9  |  x86 / SSE2",0,25,50,420,24);
+#endif
         control(hwnd,L"STATIC",L"Nivel de optimizacion",0,25,76,410,22);
         selector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,25,100,400,170,ID_PROFILE);
         for (auto& p : lowSpec::profiles) SendMessageW(selector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(widen(p.name).c_str()));

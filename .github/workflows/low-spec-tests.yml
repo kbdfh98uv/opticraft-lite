@@ -30,6 +30,7 @@ jobs:
         run: |
           python3 scripts/test_low_spec_perf.py
           python3 scripts/test_low_spec_package.py
+          python3 scripts/test_audit_retro_pe.py
           python3 scripts/test_restore_low_spec_deps.py
           python3 scripts/test_prepare_low_spec_deps.py
           python3 scripts/build_low_spec_proto.py

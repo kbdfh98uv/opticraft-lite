@@ -2,6 +2,12 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.4 — primera base de Windows retro (experimental)
+
+- Preset XP x86 separado, excluye SDL3 y OpenAL Soft del grafo de compilación; conserva teclado/ratón, pierde mandos y sonido deliberadamente. Ahorra el worker de música y su ring, y no registra metadatos de audio.
+- Audita imports PE32 por nombre/ordinal, incluidos delay imports, y puede compararlos con DLL x86 de una instalación de referencia legítima.
+- Pruebas dirigidas del backend real silenciado y de entrada sin SDL; auditor probado con PE sintéticos. Sin compilación ni ejecución real de XP; Windows 95/98 y 3.1 siguen requiriendo un port distinto.
+
 ## 0.13.3 — recuperación D3D9 y compilación Windows
 
 - Prueba de creación HAL con parámetros independientes: si el driver rechaza AA o el formato de profundidad preferido, se intenta sin AA y con D16 compatible. Prioridad al procesamiento de vértices por hardware; no se repiten flags de hardware en GPU sin HW T&L.

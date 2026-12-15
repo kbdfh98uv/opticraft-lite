@@ -16,9 +16,16 @@ SoundManager::SoundManager()
 void SoundManager::loadSoundSettings(GameSettings *gamesettings) { options = gamesettings; loaded = false; }
 void SoundManager::onSoundOptionsChanged() {}
 void SoundManager::closeMinecraft() { loaded = false; }
+#if defined(PC_RETRO_XP_PROBE)
+// No device will play these assets. Skip storing path/name maps as well.
+void SoundManager::addSound(const jstring &, const std::string &) {}
+void SoundManager::addStreaming(const jstring &, const std::string &) {}
+void SoundManager::addMusic(const jstring &, const std::string &) {}
+#else
 void SoundManager::addSound(const jstring &s, const std::string &file) { soundPoolSounds.addSound(s, file); }
 void SoundManager::addStreaming(const jstring &s, const std::string &file) { soundPoolStreaming.addSound(s, file); }
 void SoundManager::addMusic(const jstring &s, const std::string &file) { soundPoolMusic.addSound(s, file); }
+#endif
 void SoundManager::playRandomMusicIfReady() {}
 bool SoundManager::playMusicFileNow(const std::string &) { return false; }
 void SoundManager::setListenerPosition(EntityLiving *, float) {}
