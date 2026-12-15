@@ -9,9 +9,10 @@
 // chain and the host name are verified -- this channel carries account
 // tokens.
 //
-// The desktop target always wires the transport (Mbed TLS + the embedded CA
+// The normal desktop target wires the transport (Mbed TLS + the embedded CA
 // bundle), so this file always builds the real channel; the login UI itself
 // stays hidden until a client id is configured (see OPTICRAFT_MSA_CLIENT_ID).
+// Retro probes compile the offline stub and do not link the TLS libraries.
 
 #include "platform/PlatformAuth.h"
 #include "platform/PlatformConfig.h"
@@ -341,7 +342,9 @@ bool PlatformAuth::microsoftLoginSupported()
 bool PlatformAuth::httpsRequest(const HttpRequest &request, HttpResponse &response)
 {
 	(void)request;
-	(void)response;
+	response = HttpResponse{};
+	response.transportError = TransportError::Network;
+	response.transportDetail = "Microsoft account transport disabled in this build";
 	return false;
 }
 

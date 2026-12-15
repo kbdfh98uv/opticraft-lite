@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    project(OptiCraftLowSpecLauncher LANGUAGES CXX)
+    project(OptiCraftLowSpecLauncher LANGUAGES C CXX)
     enable_testing()
 endif()
 add_executable(LowSpecProfileTests ProfileTests.cpp)
@@ -135,4 +135,23 @@ if(NOT WIN32)
     target_compile_definitions(LowSpecRetroWin98Tests PRIVATE OPTICRAFT_RETRO_ANSI_IO=1)
     target_include_directories(LowSpecRetroWin98Tests PRIVATE mock-retro-win ../../src)
     add_test(NAME LowSpecRetroWin98Tests COMMAND LowSpecRetroWin98Tests)
+endif()
+
+# Actual PC service implementations in the retro profile, without TLS headers
+# or a Discord process. A configured application ID must not re-enable IPC.
+add_executable(LowSpecRetroOptionalServicesTests RetroOptionalServicesTests.cpp
+    ../../src/platform/AuthBackend_PC.cpp ../../src/pc/DiscordRichPresence.cpp)
+target_compile_features(LowSpecRetroOptionalServicesTests PRIVATE cxx_std_17)
+target_compile_definitions(LowSpecRetroOptionalServicesTests PRIVATE
+    PC_RETRO_XP_PROBE=1 PLATFORM_MSAUTH=0 OPTICRAFT_DISCORD_CLIENT_ID="test")
+target_include_directories(LowSpecRetroOptionalServicesTests PRIVATE ../../src)
+add_test(NAME LowSpecRetroOptionalServicesTests COMMAND LowSpecRetroOptionalServicesTests)
+set_tests_properties(LowSpecRetroOptionalServicesTests PROPERTIES
+    ENVIRONMENT "OPTICRAFT_DISCORD_CLIENT_ID=test")
+
+if(NOT WIN32)
+    add_executable(LowSpecRetroNativeSmokeTests ../retro-native-smoke/RetroNativeSmokeMockTests.c)
+    target_compile_features(LowSpecRetroNativeSmokeTests PRIVATE c_std_99)
+    target_include_directories(LowSpecRetroNativeSmokeTests PRIVATE ../retro-native-smoke/mock-win32)
+    add_test(NAME LowSpecRetroNativeSmokeTests COMMAND LowSpecRetroNativeSmokeTests)
 endif()

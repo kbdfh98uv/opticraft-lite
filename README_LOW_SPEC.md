@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.13.5. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.13.6. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 
@@ -71,7 +71,7 @@ El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BU
 
 ## 4. Arranque y diagnóstico
 
-Objetivo Windows: ejecutables Win32 x86/SSE2 con Direct3D 9, también para Windows 10/11 en sistemas x64 que permitan ejecutar aplicaciones x86. No se ha certificado la ejecución de esta revisión en ambos sistemas ni en todos los controladores. Windows 1.0 no es compatible con Win32/Direct3D 9; MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada, antes de recurrir a procesamiento de vértices por CPU. No se cambia a software rasterizer silenciosamente.
+Objetivo Windows: ejecutables Win32 x86/SSE2 con Direct3D 9, también para Windows 10/11 en sistemas x64 que permitan ejecutar aplicaciones x86. No se ha certificado la ejecución de esta revisión en ambos sistemas ni en todos los controladores. MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos; los perfiles XP/98 se describen en la sección 6. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada, antes de recurrir a procesamiento de vértices por CPU. No se cambia a software rasterizer silenciosamente.
 
 
 En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. El botón Abrir carpeta lleva a los ejecutables, recursos y CSV. El launcher usa los colores del sistema para mantener legibles los controles; muestra el código de salida del juego y el error de Windows si no arranca. No abrirlo mientras el juego esté en ejecución. Al pulsar JUGAR se guardan el perfil, la distancia personalizada, la ventana inicial y las cuatro casillas locales (GUI nativa, greedy, captura y Rendimiento); las preferencias antiguas con solo un número o las cuatro casillas se siguen leyendo. Distancia de visión permite usar el valor del perfil o elegir 32, 48 o 64 bloques independientemente de la resolución. Aumentarla puede reducir FPS y aumentar RAM; no modifica la ventana de retención de red. Ventana inicial: según perfil, 320×240, 480×272, 640×360, 800×450, 960×540 o 1280×720. Es el tamaño solicitado a la ventana, no un nuevo tope de framebuffer; PS2/PSP conservan sus límites y 320×240 puede dificultar la lectura de la interfaz. El modo Rendimiento usa fpsLimit=0 del motor: elimina la espera específica del modo 40 FPS, pero no garantiza FPS ilimitados. La captura puede sobrescribir el CSV anterior: el launcher pide confirmación si ya existe. Guardar una copia antes de jugar. Usar sugerido selecciona un perfil según RAM física y procesadores lógicos y restablece la distancia y ventana del perfil, desactiva greedy, GUI nativa y modo Rendimiento; no modifica archivos hasta pulsar JUGAR. No es un benchmark de GPU ni una garantía de FPS. Para probar D3D9 sin cargar un mundo, desde raíz:
@@ -90,8 +90,11 @@ El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabili
 
 Consulta [plan y prueba de Windows antiguos](docs/WINDOWS_RETRO.md). El preset
 `gcc32-retro-xp-probe` y `gcc32-retro-win98-probe` son **separados,
-sin sonido ni mandos, no certificados**. El de Win98 añade la capa ANSI
-y omite el launcher moderno. No sustituyen la compilación principal.
+sin sonido, mandos, login Microsoft ni Discord, no certificados**. El de
+Win98 añade la capa ANSI, solicita i686/x87 sin SSE/SSE2 y omite el launcher
+moderno. No sustituyen la compilación principal. El nuevo
+`BUILD-RETRO-NATIVE-SMOKE.bat` construye un diagnóstico Win32/GDI separado
+del juego, sin GLFW. No requiere packs ni CMake.
 
 ## 7. Datos personales
 

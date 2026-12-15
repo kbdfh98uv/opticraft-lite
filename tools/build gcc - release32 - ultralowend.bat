@@ -42,7 +42,16 @@ REM mingw32) -- a 64-bit gcc on PATH cannot do it. Prefer C:\msys64\mingw32,
 REM then verify whatever gcc resolves accepts -m32 before CMake wastes a
 REM configure on it. Ninja is passed explicitly via -DCMAKE_MAKE_PROGRAM:
 REM the presets no longer pin it. Any ninja binary drives a 32-bit build.
-if exist "C:\msys64\mingw32\bin\gcc.exe" (
+if /I "!BUILD_PRESET!"=="gcc32-legacy-release" set "OPTICRAFT_RETRO_GCC_BIN="
+if defined OPTICRAFT_RETRO_GCC_BIN (
+    if not exist "!OPTICRAFT_RETRO_GCC_BIN!\gcc.exe" (
+        echo ERROR: OPTICRAFT_RETRO_GCC_BIN does not contain gcc.exe.
+        goto :fail
+    )
+    if not exist "!OPTICRAFT_RETRO_GCC_BIN!\g++.exe" goto :fail
+    set "PATH=!OPTICRAFT_RETRO_GCC_BIN!;!PATH!"
+    echo Using explicit retro compiler directory.
+) else if exist "C:\msys64\mingw32\bin\gcc.exe" (
     set "PATH=C:\msys64\mingw32\bin;!PATH!"
     echo Using gcc from: C:\msys64\mingw32\bin
 )
@@ -78,13 +87,9 @@ if not defined NINJA_EXE (
 )
 echo Using ninja: !NINJA_EXE!
 
-REM Bare includes (Minecraft.h et al) live in src/net/minecraft/src. The
-REM console toolchains add that path themselves; on desktop every CI job
-REM injects it via CMAKE_CXX_FLAGS, so this wrapper does the same -- without
-REM it the game sources fail with "No such file or directory". The preset's
-REM own -m32 -msse2 -mfpmath=sse must be repeated here: a command-line -D
-REM replaces the preset value instead of appending to it.
-"!CMAKE_EXE!" --preset !BUILD_PRESET! -DCMAKE_MAKE_PROGRAM="!NINJA_EXE!" "-DCMAKE_CXX_FLAGS=-m32 -msse2 -mfpmath=sse"
+REM Keep the ISA flags defined by the selected preset: Win98 uses x87
+REM while normal/XP use SSE2. CMake now supplies game include paths.
+"!CMAKE_EXE!" --preset !BUILD_PRESET! -DCMAKE_MAKE_PROGRAM="!NINJA_EXE!"
 if errorlevel 1 goto :fail
 
 if not defined LOW_SPEC_BUILD_JOBS set "LOW_SPEC_BUILD_JOBS=2"

@@ -76,7 +76,7 @@
     {
       "name": "gcc32-retro-xp-probe",
       "displayName": "Windows XP x86 experimental loader probe",
-      "description": "Experimental stripped build; no audio or controller support, XP execution not certified.",
+      "description": "Experimental stripped build; no sound, controller or web-account login; XP execution not certified.",
       "inherits": "gcc32-legacy-release",
       "binaryDir": "${sourceDir}/build/gcc32-retro-xp-probe",
       "cacheVariables": {
@@ -86,11 +86,13 @@
     {
       "name": "gcc32-retro-win98-probe",
       "displayName": "Windows 98 SE x86 experimental probe",
-      "description": "Separate ANSI I/O probe; no launcher, audio or controller; not runtime certified.",
+      "description": "ANSI I/O, i686/x87 probe; no launcher, sound, controller or web-account login; not runtime certified.",
       "inherits": "gcc32-retro-xp-probe",
       "binaryDir": "${sourceDir}/build/gcc32-retro-win98-probe",
       "cacheVariables": {
-        "PC_RETRO_WIN98_PROBE": "ON"
+        "PC_RETRO_WIN98_PROBE": "ON",
+        "CMAKE_C_FLAGS": "-m32 -march=i686 -mtune=pentium3 -mno-sse -mno-sse2 -mfpmath=387",
+        "CMAKE_CXX_FLAGS": "-m32 -march=i686 -mtune=pentium3 -mno-sse -mno-sse2 -mfpmath=387"
       }
     },
     {

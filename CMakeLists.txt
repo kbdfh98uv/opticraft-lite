@@ -250,7 +250,8 @@ add_subdirectory(external/zlib EXCLUDE_FROM_ALL)
 
 # Experimental NT 5.1 probe: do not mistake a PE header or successful
 # compilation for compatibility. This removes two large optional dependencies
-# while retaining the normal PC renderer, window/input and game logic.
+# while retaining the normal PC renderer, window/input and game logic. Optional online
+# integrations are also excluded from the retro probe below.
 option(PC_RETRO_XP_PROBE "Experimental Windows XP x86 loader probe (no audio/gamepad)" OFF)
 option(PC_RETRO_WIN98_PROBE "Experimental Windows 98 SE ANSI I/O build" OFF)
 if(PC_RETRO_WIN98_PROBE AND NOT PC_RETRO_XP_PROBE)
@@ -261,7 +262,7 @@ if(PC_RETRO_XP_PROBE)
        NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
         message(FATAL_ERROR "PC_RETRO_XP_PROBE requires Windows MinGW x86 and PC_LEGACY_BUILD")
     endif()
-    message(WARNING "XP probe only: audio/gamepad compiled out; actual XP compatibility is NOT certified")
+    message(WARNING "Retro probe only: audio/gamepad/MS login/Discord compiled out; guest execution is NOT certified")
 endif()
 
 if(NOT PC_RETRO_XP_PROBE)
@@ -348,7 +349,7 @@ endif() # not PC_RETRO_XP_PROBE
 # --- Microsoft account login ------------------------------------------------
 # The flow itself is common code (src/net/minecraft/src/MicrosoftAuthFlow.cpp
 # through the PlatformAuth family, see cmake/SourceSelection.cmake); this
-# block wires the desktop transport in every build: Mbed TLS
+# block wires the normal desktop transport: Mbed TLS
 # (external/mbedtls, Apache-2.0, pinned submodule -- see .gitmodules) plus
 # the Mozilla CA bundle (resources/cacert.pem, MPL-2.0) compiled in through
 # the template below. The client id stays a build input because Microsoft
@@ -371,6 +372,7 @@ set(OPTICRAFT_MSA_CLIENT_ID "c36a9fb6-4f2a-41ff-90bd-ae7cc92031eb" CACHE STRING 
 # then configure with -DOPTICRAFT_DISCORD_CLIENT_ID=<id> (or set the same
 # environment variable at runtime).
 set(OPTICRAFT_DISCORD_CLIENT_ID "" CACHE STRING "Discord application (client) id for Rich Presence (empty = feature unavailable)")
+if(NOT PC_RETRO_XP_PROBE)
 set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
 set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
 set(USE_STATIC_MBEDTLS_LIBRARY ON CACHE BOOL "" FORCE)
@@ -382,6 +384,7 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/resources/cacert.pem" OPTICRAFT_CA_PEM)
 set(OPTICRAFT_CA_BUNDLE_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/resources/PcCaBundle.cpp.in"
                "${OPTICRAFT_CA_BUNDLE_DIR}/PcCaBundle.cpp" @ONLY)
+endif() # normal PC TLS transport
 
 find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
@@ -531,6 +534,7 @@ endif()
 # external/mbedtls; ws2_32 is linked unconditionally on Windows already
 # (native game sockets are Winsock directly), so this only adds the TLS
 # libraries themselves, in every build.
+if(NOT PC_RETRO_XP_PROBE)
 target_sources(OptiCraft PRIVATE "${OPTICRAFT_CA_BUNDLE_DIR}/PcCaBundle.cpp")
 target_compile_definitions(OptiCraft PRIVATE
     PLATFORM_MSAUTH=1
@@ -538,6 +542,13 @@ target_compile_definitions(OptiCraft PRIVATE
     OPTICRAFT_DISCORD_CLIENT_ID="${OPTICRAFT_DISCORD_CLIENT_ID}"
 )
 target_link_libraries(OptiCraft PRIVATE mbedtls mbedx509 mbedcrypto)
+else()
+    # Keep the native multiplayer transport; remove optional web-account
+    # authentication and Discord IPC only from the isolated retro builds.
+    target_compile_definitions(OptiCraft PRIVATE
+        PLATFORM_MSAUTH=0 OPTICRAFT_MSA_CLIENT_ID=""
+        OPTICRAFT_DISCORD_CLIENT_ID="")
+endif()
 
 if(WIN32)
     target_compile_definitions(OptiCraft PRIVATE
@@ -564,10 +575,15 @@ if(WIN32)
             $<$<NOT:$<CONFIG:Release>>:-g>
         )
         if(PC_LEGACY_BUILD)
-            # Tune scheduling for Bonnell without raising the inherited SSE2 ISA baseline.
+            # Win98 probe targets Pentium Pro/II/III-class x86 without SSE;
+            # normal Legacy and XP keep their original SSE2 baseline.
+            if(PC_RETRO_WIN98_PROBE)
+                target_compile_options(OptiCraft PRIVATE -march=i686 -mtune=pentium3 -mno-sse -mno-sse2 -mfpmath=387)
+            else()
+                target_compile_options(OptiCraft PRIVATE -mtune=bonnell)
+            endif()
             target_compile_options(OptiCraft PRIVATE
                 $<$<CONFIG:Release>:-O2>
-                -mtune=bonnell
                 $<$<CONFIG:Release>:-fomit-frame-pointer>
                 $<$<NOT:$<CONFIG:Release>>:-fno-omit-frame-pointer>
                 -fno-math-errno

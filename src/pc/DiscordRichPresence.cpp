@@ -1,6 +1,22 @@
 #include "pc/DiscordRichPresence.h"
 
-#if PLATFORM_PC
+#if PLATFORM_PC && defined(PC_RETRO_XP_PROBE)
+
+// Do not open modern IPC pipes or allow an environment variable to turn
+// this feature back on in a stripped retro build.
+namespace DiscordRichPresence
+{
+    bool isConfigured() { return false; }
+    void initialize() {}
+    bool isEnabled() { return false; }
+    void setEnabled(bool) {}
+    void setWorld(const std::string &, int_t) {}
+    void clearWorld() {}
+    void tick() {}
+    void shutdown() {}
+}
+
+#elif PLATFORM_PC
 
 #include "platform/Log.h"
 

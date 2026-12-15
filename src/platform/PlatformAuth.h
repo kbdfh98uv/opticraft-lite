@@ -11,8 +11,8 @@
 // MicrosoftAuthFlow.cpp (device-code login worker) and MicrosoftAccount.cpp
 // (token cache, refresh, session join) -- so only the TLS pipe is
 // platform-specific:
-//   PC    -> vendored Mbed TLS (external/mbedtls), always linked by the
-//            desktop target
+//   PC    -> vendored Mbed TLS (external/mbedtls) in normal desktop builds;
+//            retro loader probes deliberately have no web authentication
 //   3DS   -> 3ds-curl (libcurl + Mbed TLS portlibs, the same stack the QR
 //            downloader links) with chain verification ON against the
 //            Mozilla CA bundle staged to <app>/cacert.pem by 3ds-data

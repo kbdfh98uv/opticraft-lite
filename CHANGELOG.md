@@ -2,6 +2,14 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.6 — diagnóstico nativo y reducción de dependencias retro
+
+- XP/98: excluye Mbed TLS, CA bundle compilado y Discord IPC del perfil experimental; el transporte de juego de red no se elimina y la edición normal conserva las integraciones.
+- Win98: solicita i686/x87 sin SSE/SSE2 en los flags C/C++ y en la compilación del juego. El wrapper ya no reemplaza estos flags por SSE2. No garantiza la ISA del CRT o de bibliotecas precompiladas; sigue requiriendo toolchain compatible.
+- Nuevo diagnóstico C Win32 ANSI/GDI independiente de GLFW y del juego: ventana, patrón de prueba, eventos, redimensionado, salida por temporizador y códigos de error. Seis escenarios host simulados pasan Release y ASan/UBSan; no se ha ejecutado ni compilado el PE real.
+- Auditor PE32: cierre recursivo de imports directos y condicionales, resolución de exports reenviados por nombre/ordinal, detección de ciclos y DLL de paquete opcionales. Seis suites sintéticas pasan. No equivale a validar un cargador real.
+- Prueba de servicios opcionales retro: no TLS/Discord incluso con ID configurado. Sin medición de FPS ni certificación de Windows.
+
 ## 0.13.5 — preparación específica de XP y Windows 98 SE (experimental)
 
 - Nuevo perfil Win98 x86: rutas ANSI, operaciones de archivos/directorios Win32 antiguas, detección de memoria con APIs opcionales y carga de Direct3D 9 bajo demanda. No se requiere PSAPI ni d3d9.dll como imports directos desde nuestro backend retro.

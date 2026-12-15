@@ -5,6 +5,9 @@
 #include <cctype>
 #include <cstring>
 #if defined(OPTICRAFT_RETRO_ANSI_IO)
+#if defined(__SSE__) || defined(__SSE2__)
+#error "Win98 probe must be compiled with x87, without SSE/SSE2."
+#endif
 #include "pc/win32/RetroAnsiIo.h"
 #else
 #include <filesystem>
