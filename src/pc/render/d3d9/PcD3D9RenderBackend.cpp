@@ -517,7 +517,10 @@ void renderViewport(int x, int y, int width, int height)
     viewport.MaxZ = 1.0f;
     if (SUCCEEDED(device->SetViewport(&viewport)))
     {
-        pcD3D9State().viewport = {{x, y, width, height}};
+        auto& state = pcD3D9State();
+        if (state.viewport[2] != width || state.viewport[3] != height)
+            state.projectionTransformDirty = true;
+        state.viewport = {{x, y, width, height}};
         return;
     }
 

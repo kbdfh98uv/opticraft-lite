@@ -94,3 +94,7 @@ No hay certificación de 30 FPS sostenidos, 512 MB ni online real en el equipo o
 ### 0.13.1 — regresión de fuentes
 
 Capturas del usuario confirman que reparar assets.pak recuperó skins y botones; persisten trazos en fuentes. Se identificó que el backend D3D9 no restauraba la política de muestreo al cambiar de textura. El cambio guarda filtros por textura, incluidos los tiles repetibles, y añade 100 alternancias en el mock y una comprobación de independencia entre etapas. Prueba aún pendiente de CI y de verificación visual Windows; no se afirma que resuelva todos los artefactos.
+
+### 0.13.2 — comprobaciones locales
+
+CI v0.13.0 Windows y portable aprobadas (runs 49591679980 y 49591680384). Las de v0.13.1 terminaron en cuatro segundos, sin pasos disponibles y con error 404 al consultar logs; no hay diagnóstico del servicio ni compilación Windows certificada de esa revisión. Se reconstruyeron localmente los blobs del backend de texturas v0.13.1 y sus pruebas con SHA idénticos a GitHub; su mock pasó Release y ASan/UBSan. v0.13.2 añade sincronización de etapas, inyección de fallos y reintentos, y una prueba de proyección de 49 tamaños (perspectiva bit a bit igual y desplazamiento de -0,5 píxel por eje en ortográfica). Texturas y proyección pasan ambos modos; contexto D3D9 mock pasa Release. Las rutas de integración Win32 y el resultado visual aún no están certificados. No se modifican los paquetes de recursos.

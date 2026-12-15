@@ -156,11 +156,20 @@ D3DMATRIX pcD3D9TextureMatrixToD3D2D(const PcD3D9Matrix& matrix)
     return result;
 }
 
-D3DMATRIX pcD3D9ProjectionToD3D(const PcD3D9Matrix& projection)
+D3DMATRIX pcD3D9ProjectionToD3D(const PcD3D9Matrix& projection, int viewportWidth, int viewportHeight)
 {
     PcD3D9Matrix correction = pcD3D9MatrixIdentity();
     correction.values[10] = 0.5f;
     correction.values[14] = 0.5f;
+    // D3D9 rasterizes at integer pixel centers, OpenGL at half-integers.
+    // Match GL screen-space sampling for orthographic UI; leave 3D alone.
+    if (viewportWidth > 0 && viewportHeight > 0 &&
+        projection.values[3] == 0.0f && projection.values[7] == 0.0f &&
+        projection.values[11] == 0.0f && projection.values[15] == 1.0f)
+    {
+        correction.values[12] = -1.0f / static_cast<float>(viewportWidth);
+        correction.values[13] = 1.0f / static_cast<float>(viewportHeight);
+    }
     return pcD3D9MatrixToD3D(pcD3D9MatrixMultiply(correction, projection));
 }
 

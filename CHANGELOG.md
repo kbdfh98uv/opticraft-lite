@@ -2,6 +2,13 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.2 — alineación 2D y robustez del muestreo
+
+- Compensa medio píxel en proyecciones ortográficas D3D9 para alinear la rasterización 2D con OpenGL; conserva perspectiva y profundidad.
+- Invalida la proyección al cambiar el viewport, incluido el framebuffer de GUI nativa.
+- Sincroniza filtros al editar una textura enlazada simultáneamente en dos etapas y reintenta errores de muestreo.
+- Pruebas locales: proyección (49 tamaños) y backend de texturas pasan Release y ASan/UBSan; contexto D3D9 mock pasa Release. No hay nueva captura Windows.
+
 ## 0.13.1 — corrección de estados de muestreo D3D9
 
 - Guarda los filtros y direcciones por textura y los restaura al cambiar de textura, también para tiles repetibles. Evita que una fuente herede el filtrado del panorama. Prueba mock de alternancia añadida; validación visual Windows pendiente.

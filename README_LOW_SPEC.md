@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.13.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.13.2. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 

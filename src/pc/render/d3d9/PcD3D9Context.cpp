@@ -158,6 +158,7 @@ bool refreshBackBufferSize()
         return false;
 
     pcD3D9State().viewport = {{0, 0, g_backBufferWidth, g_backBufferHeight}};
+    pcD3D9State().projectionTransformDirty = true;
     return true;
 }
 
@@ -405,6 +406,7 @@ static bool restoreWorldAttachments()
     D3DVIEWPORT9 v{0,0,static_cast<DWORD>(g_backBufferWidth),static_cast<DWORD>(g_backBufferHeight),0.0f,1.0f};
     ok = SUCCEEDED(g_device->SetViewport(&v)) && ok;
     pcD3D9State().viewport = {{0,0,g_backBufferWidth,g_backBufferHeight}};
+    pcD3D9State().projectionTransformDirty = true;
     return ok;
 }
 
@@ -438,6 +440,7 @@ bool pcD3D9BeginLowResWorld(int* width, int* height)
     }
     g_worldActive = true;
     pcD3D9State().viewport = {{0,0,size.width,size.height}};
+    pcD3D9State().projectionTransformDirty = true;
     *width = size.width; *height = size.height;
     return true;
 }

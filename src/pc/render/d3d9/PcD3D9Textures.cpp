@@ -60,6 +60,18 @@ PcD3D9TextureRecord* boundRecord()
     return it==state.textures.end()?nullptr:&it->second;
 }
 
+// GL texture parameters affect the object, including simultaneous bindings.
+// A failed sampler update must be retried before the next draw.
+void applyBoundSampler(DWORD stage, const PcD3D9TextureRecord& record, bool hasRecord)
+{
+    auto& state=pcD3D9State();
+    if(!applyTextureSampler(stage,record)) state.appliedTextureValid[stage]=false;
+    const DWORD other=1u-stage;
+    if(hasRecord && state.textureEnabled[other] &&
+        state.boundTextureIds[other]==state.boundTextureIds[stage] &&
+        !applyTextureSampler(other,record)) state.appliedTextureValid[other]=false;
+}
+
 bool copyRepeatTile(IDirect3DTexture9* atlas,IDirect3DTexture9* tile,int tileIndex)
 {
     if(!atlas||!tile||tileIndex<0||tileIndex>255)return false;
@@ -394,8 +406,7 @@ void renderTextureSubImageRgba(int level, int x, int y, int width, int height, c
 void renderTextureParameters(bool blur, bool mipmaps, bool clamp)
 {
     if (!pcD3D9Device()) return;
-    auto& state=pcD3D9State();
-    const DWORD stage=static_cast<DWORD>(state.activeTextureUnit);
+    const DWORD stage=static_cast<DWORD>(pcD3D9State().activeTextureUnit);
     PcD3D9TextureRecord temporary;
     auto* record=boundRecord();
     if (!record) record=&temporary;
@@ -403,7 +414,7 @@ void renderTextureParameters(bool blur, bool mipmaps, bool clamp)
     record->clamp=clamp;
     record->minFilter=record->magFilter=blur?D3DTEXF_LINEAR:D3DTEXF_POINT;
     record->mipFilter=mipmaps?D3DTEXF_LINEAR:D3DTEXF_NONE;
-    if(!applyTextureSampler(stage,*record)) state.appliedTextureValid[stage]=false;
+    applyBoundSampler(stage,*record,record!=&temporary);
 }
 
 void renderApplyTextureQuality(bool blur, int mipmapLevel, bool mipmapLinear, int anisotropy)
@@ -428,7 +439,7 @@ void renderApplyTextureQuality(bool blur, int mipmapLevel, bool mipmapLinear, in
     record->magFilter=blur ? D3DTEXF_LINEAR : D3DTEXF_POINT;
     record->mipFilter=mipmapLevel>0 ? (mipmapLinear?D3DTEXF_LINEAR:D3DTEXF_POINT) : D3DTEXF_NONE;
     record->anisotropy=usedAnisotropy;
-    if(!applyTextureSampler(stage,*record)) pcD3D9State().appliedTextureValid[stage]=false;
+    applyBoundSampler(stage,*record,record!=&temporary);
 }
 
 int renderGetMaxAnisotropy()

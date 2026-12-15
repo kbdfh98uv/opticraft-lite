@@ -22,6 +22,6 @@ PcD3D9Matrix pcD3D9MatrixFrustum(double left, double right, double bottom, doubl
 PcD3D9Matrix pcD3D9MatrixOrtho(double left, double right, double bottom, double top, double nearValue, double farValue);
 D3DMATRIX pcD3D9MatrixToD3D(const PcD3D9Matrix& matrix);
 D3DMATRIX pcD3D9TextureMatrixToD3D2D(const PcD3D9Matrix& matrix);
-D3DMATRIX pcD3D9ProjectionToD3D(const PcD3D9Matrix& projection);
+D3DMATRIX pcD3D9ProjectionToD3D(const PcD3D9Matrix& projection, int viewportWidth, int viewportHeight);
 
 #endif

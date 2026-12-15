@@ -20,7 +20,8 @@ void pcD3D9RecordActiveTexture(int){}
 void pcD3D9RecordMultiTextureCoord(int,float,float){}
 void pcD3D9ClearDisplayLists(){}
 void pcD3D9ClearQueries(){}
-bool pcD3D9SetSamplerState(DWORD stage,D3DSAMPLERSTATETYPE type,DWORD v){device.sampler[stage][type]=v;return true;}
+int rejectSamplerStage=-1;
+bool pcD3D9SetSamplerState(DWORD stage,D3DSAMPLERSTATETYPE type,DWORD v){if(int(stage)==rejectSamplerStage)return false;device.sampler[stage][type]=v;return true;}
 PcD3D9TextureRecord::~PcD3D9TextureRecord(){if(texture)texture->Release();}
 PcD3D9TextureRecord::PcD3D9TextureRecord(PcD3D9TextureRecord&& o) noexcept{*this=std::move(o);}
 PcD3D9TextureRecord& PcD3D9TextureRecord::operator=(PcD3D9TextureRecord&& o) noexcept{if(this!=&o){if(texture)texture->Release();texture=o.texture;o.texture=nullptr;width=o.width;height=o.height;maxLevel=o.maxLevel;blur=o.blur;clamp=o.clamp;minFilter=o.minFilter;magFilter=o.magFilter;mipFilter=o.mipFilter;anisotropy=o.anisotropy;}return *this;}
@@ -70,7 +71,16 @@ int main(){
     }
     dx::renderSetActiveTextureUnit(0x84c1);dx::renderBindTexture(50);
     check(device.sampler[1][D3DSAMP_MAGFILTER]==D3DTEXF_POINT&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_LINEAR);
-    dx::renderSetActiveTextureUnit(0x84c0);
+    dx::renderSetActiveTextureUnit(0x84c0);dx::renderBindTexture(50);
+    dx::renderTextureParameters(true,false,false);
+    check(device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_LINEAR&&device.sampler[1][D3DSAMP_MAGFILTER]==D3DTEXF_LINEAR);
+    rejectSamplerStage=1;dx::renderTextureParameters(false,false,true);
+    check(device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_POINT&&!state.appliedTextureValid[1]);
+    rejectSamplerStage=-1;pcD3D9BindTextureStage(1);
+    check(state.appliedTextureValid[1]&&device.sampler[1][D3DSAMP_MAGFILTER]==D3DTEXF_POINT);
+    rejectSamplerStage=0;dx::renderBindTexture(51);check(!state.appliedTextureValid[0]);
+    rejectSamplerStage=-1;dx::renderBindTexture(51);
+    check(state.appliedTextureValid[0]&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_LINEAR);
     dx::renderBindTexture(child);check(device.sampler[0][D3DSAMP_ADDRESSU]==D3DTADDRESS_WRAP&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_POINT);
     dx::renderBindTexture(10);check(device.sampler[0][D3DSAMP_ADDRESSU]==D3DTADDRESS_WRAP&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_POINT);
     unsigned char green[]={0,255,0,255};dx::renderTextureSubImageRgba(0,32,16,1,1,green);check(tile[0]==0&&tile[1]==255&&tile[2]==0&&tile[3]==255);

@@ -62,3 +62,7 @@ El flood fill conserva una copia de los 4.096 bytes de opacidad como tabla de vi
 ## Corrección de muestreo v0.13.1
 
 Direct3D 9 conserva los filtros por etapa, no por textura. Cada registro conserva ahora MIN/MAG/MIP, clamp y anisotropía; el backend aplica la política cuando cambia la vinculación, incluso en tiles repetibles, y mantiene la caché existente de estados. Se elimina la restauración especial basada en el estado de la textura previa. Esta corrección no cambia assets ni resolución.
+
+## Corrección v0.13.2
+
+La proyección ortográfica D3D9 desplaza el clip X en -1/viewportWidth e Y en +1/viewportHeight (medio píxel hacia arriba e izquierda en pantalla). La transformación perspectiva y la conversión de profundidad se conservan. Los cambios de tamaño invalidan la matriz. Si una textura está enlazada en ambas etapas, sus parámetros se sincronizan y los fallos invalidan el estado para reintento. No se cambia el presupuesto de memoria ni la resolución.

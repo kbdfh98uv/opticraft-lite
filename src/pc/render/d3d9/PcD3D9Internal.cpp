@@ -242,7 +242,7 @@ void pcD3D9ApplyTransforms()
 
     if (g_state.projectionTransformDirty)
     {
-        const D3DMATRIX projection = pcD3D9ProjectionToD3D(g_state.projection.top());
+        const D3DMATRIX projection = pcD3D9ProjectionToD3D(g_state.projection.top(), g_state.viewport[2], g_state.viewport[3]);
         device->SetTransform(D3DTS_PROJECTION, &projection);
         g_state.projectionTransformDirty = false;
     }
