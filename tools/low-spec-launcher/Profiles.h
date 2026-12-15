@@ -13,8 +13,28 @@ inline constexpr std::array<Profile, 4> profiles{{
     {"PS2", 640, 360, 32, false, false, 2},
     {"PSP extremo", 480, 272, 32, false, false, 2},
 }};
+struct Preferences {
+    int profile = 1;
+    bool nativeGui = false, greedy = false, capture = false, performance = false;
+};
+inline Preferences readPreferences(std::istream& in) {
+    Preferences p;
+    int profile;
+    if (!(in >> profile) || profile < 0 || profile >= static_cast<int>(profiles.size())) return p;
+    p.profile = profile;
+    int g, m, c, f;
+    if (in >> g >> m >> c >> f && (g == 0 || g == 1) && (m == 0 || m == 1) &&
+        (c == 0 || c == 1) && (f == 0 || f == 1)) {
+        p.nativeGui = g != 0; p.greedy = m != 0; p.capture = c != 0; p.performance = f != 0;
+    }
+    return p;
+}
+inline void writePreferences(std::ostream& out, const Preferences& p) {
+    out << p.profile << ' ' << int(p.nativeGui) << ' ' << int(p.greedy) << ' '
+        << int(p.capture) << ' ' << int(p.performance) << '\n';
+}
 using Options = std::map<std::string, std::string>;
-inline Options profileOptions(const Profile& p) {
+inline Options profileOptions(const Profile& p, bool performance = false) {
     const std::string detail = p.detail ? "true" : "false";
     const std::string animation = p.animation ? "true" : "false";
     return {
@@ -22,7 +42,7 @@ inline Options profileOptions(const Profile& p) {
         {"ofRenderDistanceFine", std::to_string(p.distance)}, {"particles", std::to_string(p.particles)},
         {"fancyGraphics", detail}, {"ao", detail}, {"ofAoLevel", p.detail ? "0.5" : "0.0"},
         {"dynamicLights", "false"}, {"pocketOptimizations", "true"}, {"advancedOpengl", "false"},
-        {"fpsLimit", "2"}, {"ofAaLevel", "0"}, {"ofAfLevel", "1"}, {"ofMipmapLevel", "0"},
+        {"fpsLimit", performance ? "0" : "2"}, {"ofAaLevel", "0"}, {"ofAfLevel", "1"}, {"ofMipmapLevel", "0"},
         {"ofMipmapLinear", "false"}, {"ofClouds", p.detail ? "1" : "3"},
         {"ofTrees", "1"}, {"ofGrass", "1"}, {"ofRain", p.detail ? "1" : "3"}, {"ofWater", "1"},
         {"ofWeather", "true"}, {"ofSky", "true"}, {"ofStars", detail}, {"ofSunMoon", "true"},

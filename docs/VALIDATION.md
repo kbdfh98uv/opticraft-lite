@@ -14,6 +14,7 @@ Resultados históricos de desarrollo, no resultados de una ejecución nueva de C
 | 0.6.0 | 10/10 | 10/10 |
 | 0.7.0 | 11/11 | 11/11 |
 | 0.8.0 | 12/12 | Primeras 9 aprobadas; ejecución incompleta |
+| 0.9.0 | 12/12 | No ejecutado en esta revisión |
 
 Además: 40.000 reservas de ring; 200.000 escrituras nibble aleatorias; 128 layouts de malla y 256 comparaciones dinámicas; cuantización y fallback de texturas; 80.640 tamaños de resolución; 1.536 combinaciones compactas de orientación/tile; carga de 27 tablas de protocolo; fixtures de restauración, empaquetado PE32, captura y reporte. Pruebas de cuentas y traductor 1.8.9 anteriores aprobadas en modo aislado. Los mocks no simulan rendimiento ni certifican drivers reales.
 
@@ -22,6 +23,10 @@ v0.8: 4.800 comparaciones greedy y 1.348 casos de visibilidad, resultados idént
 ### Captura Windows v0.7.0
 
 El usuario indicó que entró en un mundo survival nuevo. En el intervalo 12–25 s: 513 presentaciones correctas, 39,495 FPS, p99 27,477 ms, working set máximo muestreado 91,758 MiB. El perfil fija 40 FPS. No hay marcadores que separen menús, carga y juego ni identificación confirmada de CPU/GPU en esa captura. El CSV evidencia ejecución y presentación, no certifica todos los perfiles, hardware objetivo, guardado u online. No hay nueva medición de v0.8.
+
+### v0.9 — pruebas locales
+
+12/12 CTest Release en Linux. 64 combinaciones de preferencias, lectura del formato antiguo y recuperación de datos malformados; 1.000 repeticiones de vinculación sin llamadas adicionales al dispositivo simulado y reintentos después de fallo. 1.348 matrices de visibilidad equivalentes. Tres mediciones alternadas de visibilidad (10.784 cálculos por ejecución): v0.8 287,690 / 293,456 / 283,994 ms; v0.9 286,611 / 277,659 / 283,276 ms. Diferencia pequeña y no concluyente. No se compiló el launcher Win32 ni el juego Windows en esta sesión; no hay nuevos datos de FPS, memoria o conexión real.
 
 ## Reproducir pruebas
 
@@ -42,7 +47,7 @@ En Windows usar py -3 si python3 no existe. Los mocks D3D9 solo se construyen fu
 
 ## Medición física
 
-1. Construir v0.8 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
+1. Construir v0.9 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
 2. Mundo nuevo y copia de mundo existente: caminar cinco minutos, cargar chunks, romper y colocar bloques, revisar iluminación y animaciones, guardar/recargar, redimensionar y minimizar/restaurar. Repetir opciones experimentales por separado y juntas.
 3. LAN entre dos clientes, servidor Java compatible, cuenta Microsoft propia, reconexión, chat, bloques y chunks. Nunca registrar tokens.
 4. Mismo equipo, semilla, recorrido y duración para cada perfil. Calentamiento 60 s, medición 120 s. Activar la captura desde el launcher: low-spec-perf.csv junto al EXE, sobrescrito por captura, máximo 30 minutos. Mide intervalos de intentos de presentación, errores, backbuffer y memoria del proceso muestreada cada segundo; no GPU time, VRAM ni RAM total. Guardar cada CSV por separado.
@@ -58,7 +63,7 @@ Registrar CPU, GPU, driver, RAM física, Windows, perfil, resolución y flags. P
 
 | Área | Estado / acción |
 |---|---|
-| Build v0.8 Windows y CI | Ejecutar y comprobar artefactos |
+| Build v0.9 Windows y CI | Ejecutar y comprobar artefactos |
 | CPU y terreno | Medir generación, iluminación y reconstrucción; atacar tirones según perfiles |
 | Memoria | Medir chunks, cachés, texturas y uso total del sistema |
 | GPU | Medir lotes, estados redundantes y coste real de greedy |

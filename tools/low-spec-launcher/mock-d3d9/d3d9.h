@@ -87,7 +87,8 @@ struct IDirect3DDevice9 {
     HRESULT CreateTexture(UINT w,UINT h,UINT levels,DWORD,int f,int,IDirect3DTexture9** out,void*){*out=nullptr;if(rejectAll||(rejectCompact&&f==D3DFMT_A4R4G4B4))return E_FAIL;*out=new IDirect3DTexture9(w,h,levels,f);return S_OK;}
     DWORD sampler[2][16]{};
     HRESULT GetSamplerState(DWORD stage,int type,DWORD* out){if(stage>=2||type<0||type>=16)return E_FAIL;*out=sampler[stage][type];return S_OK;}
-    HRESULT SetTexture(DWORD stage,IDirect3DBaseTexture9* texture){if(rejectBind)return E_FAIL;textureStages[stage]=texture;return S_OK;}
+    unsigned textureBinds=0;
+    HRESULT SetTexture(DWORD stage,IDirect3DBaseTexture9* texture){++textureBinds;if(rejectBind)return E_FAIL;textureStages[stage]=texture;return S_OK;}
     HRESULT GetDeviceCaps(D3DCAPS9* c){*c=caps;return S_OK;}
     HRESULT CreateVertexBuffer(UINT n,DWORD,DWORD,int,IDirect3DVertexBuffer9** out,void*){*out=new IDirect3DVertexBuffer9(n);return S_OK;}
     HRESULT CreateIndexBuffer(UINT n,DWORD,int,int,IDirect3DIndexBuffer9** out,void*){*out=new IDirect3DIndexBuffer9(n);return S_OK;}

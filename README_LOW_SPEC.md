@@ -1,6 +1,6 @@
 # Compilar y ejecutar OptiCraft Lite
 
-Guía vigente para v0.8.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
+Guía vigente para v0.9.0. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
 ## 1. Herramientas
 
@@ -48,7 +48,7 @@ El generador original descarga y verifica recursos y overlays en su caché; cons
 
 ## 3. Compilación manual y actualización
 
-Para una instalación ya configurada, cerrar juego y launcher, respaldar ejecutables y mundos, conservar `external/`, `build/`, `bin/` y recursos. Desde un checkout Git, revisar `git status` y actualizar con `git pull --ff-only` si no hay cambios locales incompatibles. El script incremental utiliza dos trabajos:
+Para una instalación ya configurada, cerrar juego y launcher, respaldar ejecutables y mundos, conservar `external/`, `build/`, `bin/` y recursos. Desde un checkout Git, revisar `git status` y actualizar con `git pull --ff-only` si no hay cambios locales incompatibles. El script incremental heredado (conserva el nombre 0.8.0) utiliza dos trabajos y puede recompilar el checkout actualizado:
 
 ```powershell
 .\RECOMPILAR-0.8.0.bat
@@ -71,7 +71,7 @@ El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BU
 
 ## 4. Arranque y diagnóstico
 
-En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. No abrirlo mientras el juego esté en ejecución. Para probar D3D9 sin cargar un mundo, desde raíz:
+En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak (newfeatures.pak si está disponible). Ejecutar OptiCraftLauncher.exe y elegir perfil. No abrirlo mientras el juego esté en ejecución. Al pulsar JUGAR se guardan el perfil y las cuatro casillas locales (GUI nativa, greedy, captura y Rendimiento); las preferencias antiguas con solo un número se siguen leyendo. El modo Rendimiento usa fpsLimit=0 del motor: elimina la espera específica del modo 40 FPS, pero no garantiza FPS ilimitados. La captura puede sobrescribir el CSV anterior si se deja activada; conservar una copia antes de jugar. Para probar D3D9 sin cargar un mundo, desde raíz:
 
 ```powershell
 .\VERIFY-D3D9.bat

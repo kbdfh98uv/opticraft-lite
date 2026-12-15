@@ -9,11 +9,11 @@
 
 namespace fs = std::filesystem;
 namespace {
-HWND selector, summary, status, play, nativeGui, greedy, capture;
+HWND selector, summary, status, play, nativeGui, greedy, capture, performance;
 HANDLE gameProcess = nullptr;
 HFONT normalFont = nullptr, titleFont = nullptr;
 HBRUSH background = nullptr;
-constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102;
+constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103;
 std::wstring widen(const char* s) { std::wstring out; while (*s) out += static_cast<wchar_t>(*s++); return out; }
 fs::path root() {
     std::vector<wchar_t> path(32768);
@@ -27,12 +27,13 @@ void updateSummary() {
     const auto& p = lowSpec::profiles[selection()];
     std::wstring s = std::to_wstring(p.width) + L" x " + std::to_wstring(p.height) + L" | " + std::to_wstring(p.distance) + L" bloques de vision\r\n";
     s += p.detail ? L"Efectos ligeros y animaciones activas." : p.animation ? L"Efectos minimos, animaciones activas." : L"Efectos y animaciones minimos.";
-    s += selection() >= 2 ? L"\r\nD3D9 | Resolucion interna limitada | 40 FPS" : L"\r\nDirect3D 9 obligatorio | Limite de 40 FPS";
+    s += selection() >= 2 ? L"\r\nD3D9 | Resolucion interna limitada" : L"\r\nDirect3D 9 obligatorio";
+    s += performance && SendMessageW(performance,BM_GETCHECK,0,0)==BST_CHECKED ? L" | Rendimiento" : L" | 40 FPS";
     SetWindowTextW(summary, s.c_str());
     if (nativeGui) EnableWindow(nativeGui, selection() >= 2);
     if (greedy) EnableWindow(greedy, selection() >= 2);
 }
-void applyOptions(const fs::path& dir, const lowSpec::Profile& profile) {
+void applyOptions(const fs::path& dir, const lowSpec::Profile& profile, bool fast) {
     fs::create_directories(dir);
     const auto options = dir / L"options.txt";
     const auto backup = dir / L"options.low-spec.bak";
@@ -45,7 +46,7 @@ void applyOptions(const fs::path& dir, const lowSpec::Profile& profile) {
         if (in.bad()) throw std::runtime_error("Error leyendo options.txt.");
         if (!fs::exists(backup)) fs::copy_file(options, backup);
     }
-    const auto merged = lowSpec::mergeOptions(original, lowSpec::profileOptions(profile));
+    const auto merged = lowSpec::mergeOptions(original, lowSpec::profileOptions(profile, fast));
     {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
         out << merged;
@@ -67,9 +68,14 @@ void launch(HWND hwnd) {
             error(hwnd, L"Faltan los recursos del juego. Genera assets.pak con build_assets_gui.py y copialo junto al EXE."); return;
         }
         const auto& p = lowSpec::profiles[selection()];
-        applyOptions(dir / L".minecraft", p);
-        // Only the selected profile number is persisted here; credentials stay in the game.
-        { std::ofstream preference(dir / L"low-spec-profile.txt"); if (preference) preference << selection() << '\n'; }
+        const lowSpec::Preferences prefs{selection(), SendMessageW(nativeGui,BM_GETCHECK,0,0)==BST_CHECKED,
+            SendMessageW(greedy,BM_GETCHECK,0,0)==BST_CHECKED, SendMessageW(capture,BM_GETCHECK,0,0)==BST_CHECKED,
+            SendMessageW(performance,BM_GETCHECK,0,0)==BST_CHECKED};
+        applyOptions(dir / L".minecraft", p, prefs.performance);
+        const auto prefTemp=dir / L"low-spec-profile.tmp";
+        { std::ofstream out(prefTemp); lowSpec::writePreferences(out,prefs); out.close();
+          if (out) MoveFileExW(prefTemp.c_str(),(dir / L"low-spec-profile.txt").c_str(),MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH); }
+        { std::error_code ec; fs::remove(prefTemp,ec); }
         std::wstring cmd = L"\"" + exe.wstring() + L"\" --d3d9 --require-d3d9 --window-size " + std::to_wstring(p.width) + L"x" + std::to_wstring(p.height);
         // Child inherits only the selected graphics budget; no credentials are exported.
         if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_PROFILE", std::to_wstring(selection()).c_str()))
@@ -99,23 +105,28 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         normalFont=CreateFontW(-16,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
         titleFont=CreateFontW(-30,0,0,0,FW_BOLD,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
         background=CreateSolidBrush(RGB(21,29,24));
-        HWND title=control(hwnd,L"STATIC",L"OPTICRAFT  /  LOWSPEC",0,24,18,410,42);
+        HWND title=control(hwnd,L"STATIC",L"OPTICRAFT LITE",0,24,18,410,42);
         SendMessageW(title,WM_SETFONT,reinterpret_cast<WPARAM>(titleFont),TRUE);
         control(hwnd,L"STATIC",L"HERITAGE EDITION   |   DirectX 9   |   32 bits",0,25,62,420,24);
         control(hwnd,L"STATIC",L"Nivel de optimizacion",0,25,103,410,24);
         selector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,25,132,400,170,ID_PROFILE);
         for (auto& p : lowSpec::profiles) SendMessageW(selector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(widen(p.name).c_str()));
-        int savedProfile = 1;
-        try { std::ifstream preference(root() / L"low-spec-profile.txt"); int saved; if (preference >> saved && saved >= 0 && saved < 4) savedProfile = saved; } catch (...) {}
-        SendMessageW(selector,CB_SETCURSEL,savedProfile,0);
+        lowSpec::Preferences prefs;
+        try { std::ifstream preference(root() / L"low-spec-profile.txt"); prefs=lowSpec::readPreferences(preference); } catch (...) {}
+        SendMessageW(selector,CB_SETCURSEL,prefs.profile,0);
         summary=control(hwnd,L"STATIC",L"",0,25,176,405,76);
         nativeGui=control(hwnd,L"BUTTON",L"Interfaz nitida (experimental)",BS_AUTOCHECKBOX|WS_TABSTOP,25,251,400,26);
         greedy=control(hwnd,L"BUTTON",L"Fusion de caras (greedy, experimental)",BS_AUTOCHECKBOX|WS_TABSTOP,25,278,400,26);
-        updateSummary();
         capture=control(hwnd,L"BUTTON",L"Registrar FPS y memoria (CSV, 30 min max.)",BS_AUTOCHECKBOX|WS_TABSTOP,25,305,400,26);
-        control(hwnd,L"STATIC",L"Online: inicia sesion Microsoft y elige servidor\r\ndesde el menu multijugador del juego.",0,25,340,410,49);
-        play=control(hwnd,L"BUTTON",L"JUGAR",BS_DEFPUSHBUTTON|WS_TABSTOP,25,395,400,46,ID_PLAY);
-        status=control(hwnd,L"STATIC",L"Tus mundos y cuentas se conservan.",0,25,453,400,25);
+        performance=control(hwnd,L"BUTTON",L"Rendimiento (sin limitador de 40 FPS)",BS_AUTOCHECKBOX|WS_TABSTOP,25,332,400,26,ID_PERFORMANCE);
+        SendMessageW(nativeGui,BM_SETCHECK,prefs.nativeGui?BST_CHECKED:BST_UNCHECKED,0);
+        SendMessageW(greedy,BM_SETCHECK,prefs.greedy?BST_CHECKED:BST_UNCHECKED,0);
+        SendMessageW(capture,BM_SETCHECK,prefs.capture?BST_CHECKED:BST_UNCHECKED,0);
+        SendMessageW(performance,BM_SETCHECK,prefs.performance?BST_CHECKED:BST_UNCHECKED,0);
+        updateSummary();
+        control(hwnd,L"STATIC",L"Online: inicia sesion Microsoft y elige servidor\r\ndesde el menu multijugador del juego.",0,25,367,410,49);
+        play=control(hwnd,L"BUTTON",L"JUGAR",BS_DEFPUSHBUTTON|WS_TABSTOP,25,422,400,46,ID_PLAY);
+        status=control(hwnd,L"STATIC",L"Tus mundos y cuentas se conservan.",0,25,480,400,25);
         return 0;
     }
     case WM_CTLCOLORSTATIC:
@@ -125,6 +136,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_ERASEBKGND: { RECT r; GetClientRect(hwnd,&r); FillRect(reinterpret_cast<HDC>(wp),&r,background); return 1; }
     case WM_COMMAND:
         if(LOWORD(wp)==ID_PROFILE && HIWORD(wp)==CBN_SELCHANGE) updateSummary();
+        if(LOWORD(wp)==ID_PERFORMANCE && HIWORD(wp)==BN_CLICKED) updateSummary();
         if(LOWORD(wp)==ID_PLAY && HIWORD(wp)==BN_CLICKED) launch(hwnd);
         return 0;
     case WM_TIMER:
@@ -151,8 +163,8 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR args,int show) {
     if (GetLastError() == ERROR_ALREADY_EXISTS) { CloseHandle(mutex); return 1; }
     WNDCLASSW wc{}; wc.lpfnWndProc=wndProc; wc.hInstance=instance; wc.lpszClassName=L"OptiCraftLowSpecLauncher"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);
     if(!RegisterClassW(&wc)) { CloseHandle(mutex); return 1; }
-    RECT r{0,0,450,494}; AdjustWindowRect(&r,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,FALSE);
-    HWND w=CreateWindowExW(0,wc.lpszClassName,L"OptiCraft Heritage - LowSpec",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
+    RECT r{0,0,450,521}; AdjustWindowRect(&r,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,FALSE);
+    HWND w=CreateWindowExW(0,wc.lpszClassName,L"OptiCraft Lite",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
     if(!w) { CloseHandle(mutex); return 1; }
     ShowWindow(w,show); MSG msg; int result; while((result=GetMessageW(&msg,nullptr,0,0))>0) { if(!IsDialogMessageW(w,&msg)) { TranslateMessage(&msg); DispatchMessageW(&msg); } }
     CloseHandle(mutex);

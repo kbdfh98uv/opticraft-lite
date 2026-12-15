@@ -153,10 +153,8 @@ void renderDisable(RenderCapability capability)
     {
         case RenderCapability::Texture2D:
             state.textureEnabled[static_cast<std::size_t>(state.activeTextureUnit)] = false;
-            state.appliedTextures[static_cast<std::size_t>(state.activeTextureUnit)] = nullptr;
-            state.appliedTextureValid[static_cast<std::size_t>(state.activeTextureUnit)] = true;
             pcD3D9MarkDrawStateDirty();
-            device->SetTexture(state.activeTextureUnit, nullptr);
+            pcD3D9BindTextureStage(state.activeTextureUnit);
             break;
         case RenderCapability::ColorMaterial:
             state.colorMaterialEnabled = false;

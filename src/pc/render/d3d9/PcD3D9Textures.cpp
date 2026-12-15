@@ -176,13 +176,10 @@ void pcD3D9ClearTextures()
     state.boundTextureIds = {{0, 0}};
     state.boundTextures = {{nullptr, nullptr}};
     state.appliedTextures = {{nullptr, nullptr}};
-    state.appliedTextureValid = {{true, true}};
+    state.appliedTextureValid = {{false, false}};
     pcD3D9MarkDrawStateDirty();
-    if (IDirect3DDevice9* device = pcD3D9Device())
-    {
-        device->SetTexture(0, nullptr);
-        device->SetTexture(1, nullptr);
-    }
+    pcD3D9BindTextureStage(0);
+    pcD3D9BindTextureStage(1);
 }
 
 namespace PcD3D9RenderBackend
@@ -199,8 +196,10 @@ void renderBindTexture(int texture)
     const auto repeat=g_repeatTiles.find(texture);
     if(index==0)setRepeatSampler(repeat!=g_repeatTiles.end());
     if(repeat!=g_repeatTiles.end()&&repeat->second.dirty)refreshRepeatTile(texture,repeat->second);
-    if (state.boundTextureIds[index] == texture)
+    if (state.boundTextureIds[index] == texture) {
+        if (!state.appliedTextureValid[index]) pcD3D9BindTextureStage(state.activeTextureUnit);
         return;
+    }
     const bool wasStageTextured = state.textureEnabled[index] && state.boundTextures[index] != nullptr;
     state.boundTextureIds[index] = texture;
     state.boundTextures[index] = pcD3D9LookupTexture(texture);

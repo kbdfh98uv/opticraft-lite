@@ -42,7 +42,13 @@ int main(){
     check(dx::renderTextureBeginUpload(2,2,2,0,false,false,true,true));check(pcD3D9LookupTexture(2)->format==D3DFMT_A8R8G8B8);
     check(dx::renderTextureBeginUpload(3,2,2,0,false,false,false,false));check(pcD3D9LookupTexture(3)->format==D3DFMT_A8R8G8B8);
     setenv("OPTICRAFT_D3D9_PROFILE","1",1);check(dx::renderTextureBeginUpload(4,2,2,0,false,false,true,false));check(pcD3D9LookupTexture(4)->format==D3DFMT_A8R8G8B8);
-    device.rejectBind=true;dx::renderBindTexture(3);check(!state.appliedTextureValid[0]);device.rejectBind=false;pcD3D9BindTextureStage(0);check(state.appliedTextureValid[0]&&device.textureStages[0]==pcD3D9LookupTexture(3));
+    device.rejectBind=true;dx::renderBindTexture(3);check(!state.appliedTextureValid[0]);device.rejectBind=false;dx::renderBindTexture(3);check(state.appliedTextureValid[0]&&device.textureStages[0]==pcD3D9LookupTexture(3));
+    auto binds=device.textureBinds;
+    for(int i=0;i<1000;++i){dx::renderBindTexture(3);pcD3D9BindTextureStage(0);}
+    check(device.textureBinds==binds);
+    state.textureEnabled[0]=false;pcD3D9BindTextureStage(0);check(!device.textureStages[0]);
+    binds=device.textureBinds;pcD3D9BindTextureStage(0);check(device.textureBinds==binds);
+    state.textureEnabled[0]=true;pcD3D9BindTextureStage(0);check(device.textureStages[0]==pcD3D9LookupTexture(3));
     setenv("OPTICRAFT_D3D9_PROFILE","3",1);setenv("OPTICRAFT_D3D9_GREEDY","1",1);state.nextTextureId=100;
     std::vector<unsigned char> atlas(256*256*4);
     for(int y=0;y<256;++y)for(int x=0;x<256;++x){const int i=(y*256+x)*4;atlas[i]=x;atlas[i+1]=y;atlas[i+2]=255;atlas[i+3]=255;}
@@ -59,5 +65,7 @@ int main(){
     device.rejectAll=true;check(!pcD3D9RepeatTileTexture(10,19));device.rejectAll=false;
     int parent=10;dx::renderDeleteTextures(1,&parent);check(!pcD3D9LookupTexture(child)&&!pcD3D9LookupTexture(parent));
     unsetenv("OPTICRAFT_D3D9_GREEDY");
+    device.rejectBind=true;pcD3D9ClearTextures();check(!state.appliedTextureValid[0]&&!state.appliedTextureValid[1]);
+    device.rejectBind=false;pcD3D9BindTextureStage(0);pcD3D9BindTextureStage(1);check(state.appliedTextureValid[0]&&state.appliedTextureValid[1]);
     pcD3D9ClearTextures();check(state.textures.empty()&&!device.textureStages[0]&&!device.textureStages[1]);std::cout<<"Actual texture backend: PASS\n";
 }

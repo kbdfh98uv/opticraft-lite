@@ -88,28 +88,18 @@ void PcLegacySectionVisibility::build(
                         return;
                     }
 
-                    const int neighbours[6] = {
-                        index - 256, index + 256,
-                        index - 16, index + 16,
-                        index - 1, index + 1
-                    };
-                    const bool valid[6] = {
-                        cellY > 0, cellY < 15,
-                        cellZ > 0, cellZ < 15,
-                        cellX > 0, cellX < 15
-                    };
-
-                    for (int side = 0; side < 6; ++side)
-                    {
-                        if (!valid[side])
-                            continue;
-                        const int neighbour = neighbours[side];
-                        const std::size_t neighbourCell = static_cast<std::size_t>(neighbour);
-                        if (opaqueCells[neighbourCell] || visited[neighbourCell])
-                            continue;
-                        visited[neighbourCell] = 1;
+                    const auto enqueue = [&](int neighbour) {
+                        const auto cell = static_cast<std::size_t>(neighbour);
+                        if (opaqueCells[cell] || visited[cell]) return;
+                        visited[cell] = 1;
                         queue[static_cast<std::size_t>(queueWrite++)] = static_cast<std::uint16_t>(neighbour);
-                    }
+                    };
+                    if (cellY > 0) enqueue(index - 256);
+                    if (cellY < 15) enqueue(index + 256);
+                    if (cellZ > 0) enqueue(index - 16);
+                    if (cellZ < 15) enqueue(index + 16);
+                    if (cellX > 0) enqueue(index - 1);
+                    if (cellX < 15) enqueue(index + 1);
                 }
 
                 setComponentVisible(componentFaces);

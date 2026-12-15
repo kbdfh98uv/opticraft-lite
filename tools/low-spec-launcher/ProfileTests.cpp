@@ -19,5 +19,17 @@ int main() {
     check(profileOptions(profiles.back()).at("ofAnimatedWater")=="2","water animation off");
     check(profileOptions(profiles.back()).at("ofAaLevel")=="0","AA off");
     check(mergeOptions("",profileOptions(profiles[0])).find("renderBackend:d3d9")!=std::string::npos,"fresh installation");
+    for (int i=0;i<4;++i) for(int mask=0;mask<16;++mask) {
+        Preferences p{i,bool(mask&1),bool(mask&2),bool(mask&4),bool(mask&8)};
+        std::stringstream data; writePreferences(data,p); auto q=readPreferences(data);
+        check(p.profile==q.profile && p.nativeGui==q.nativeGui && p.greedy==q.greedy &&
+            p.capture==q.capture && p.performance==q.performance,"preferences roundtrip");
+        check(profileOptions(profiles[i],q.performance).at("fpsLimit")== (p.performance?"0":"2"),"FPS mode");
+    }
+    for(const char* value : {"3", "3 1 0", "3 1 0 2 1"}) {
+        std::istringstream data(value); auto p=readPreferences(data);
+        check(p.profile==3 && !p.nativeGui && !p.greedy && !p.capture && !p.performance,"legacy or malformed preferences");
+    }
+    std::istringstream bad("99 1 1 1 1"); check(readPreferences(bad).profile==1,"invalid profile");
     std::cout << "All four profile tests passed.\n";
 }

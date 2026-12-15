@@ -38,3 +38,7 @@ Ambas están desactivadas inicialmente en el launcher; comparar por separado y j
 Launcher nativo, sin descarga de juego ni contraseñas; oculta su ventana mientras corre el juego. `OPTICRAFT_D3D9_PROFILE=0..3` fija presupuestos; `--require-d3d9` impide fallback silencioso a OpenGL. `--window-size WxH` fija tamaño inicial, no necesariamente framebuffer exacto. Los cuatro perfiles desactivan AA, luces dinámicas y texturas conectadas; limitan efectos, partículas y animaciones según perfil.
 
 Conserva el adaptador de protocolos, autenticación Microsoft e importación de cuentas propios de Heritage. `scripts/build_low_spec_proto.py` empaqueta 27 tablas existentes offline. Player Settings permite iniciar sesión con cuenta propia; Multiplayer selecciona servidor. La compatibilidad real depende del upstream y del servidor. No modificar credenciales ni protocolos para ganar FPS. Legacy heredado altera parte de IA, ticks y generación de terreno; la paridad con la edición estándar no está garantizada.
+
+## Cambios v0.9
+
+La búsqueda de visibilidad conserva orden y límites de los seis vecinos, sin los arrays temporales por celda. Las rutas de dibujo y desactivación de textura comparten la caché de vinculación; una llamada fallida queda inválida para reintento, incluso con el mismo ID. La limpieza de texturas ya no registra una desvinculación fallida como válida. El launcher guarda preferencias locales al jugar, con lectura compatible del número de perfil antiguo; Rendimiento usa fpsLimit=0 en lugar de 2. No cambia los cuatro presupuestos ni los protocolos.

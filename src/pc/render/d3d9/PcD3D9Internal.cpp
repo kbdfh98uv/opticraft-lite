@@ -104,9 +104,6 @@ void applyDrawState(bool hasTexture, bool hasColor, bool hasBrightness, bool has
         }
         else
         {
-            device->SetTexture(0, nullptr);
-            g_state.appliedTextures[0] = nullptr;
-            g_state.appliedTextureValid[0] = true;
             pcD3D9SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
             pcD3D9SetTextureStageState(0, D3DTSS_COLORARG1,
                                          useLighting ? D3DTA_DIFFUSE : (hasColor ? D3DTA_DIFFUSE : D3DTA_TFACTOR));
@@ -128,9 +125,6 @@ void applyDrawState(bool hasTexture, bool hasColor, bool hasBrightness, bool has
         }
         else
         {
-            device->SetTexture(1, nullptr);
-            g_state.appliedTextures[1] = nullptr;
-            g_state.appliedTextureValid[1] = true;
             pcD3D9SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
             pcD3D9SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
             pcD3D9SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);

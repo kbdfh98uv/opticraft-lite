@@ -2,6 +2,13 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.9.0 — launcher y estado D3D9
+
+- Launcher OptiCraft Lite: conserva las cuatro casillas y el perfil entre arranques, con lectura compatible del archivo anterior.
+- Modo Rendimiento opcional (fpsLimit=0); 40 FPS sigue siendo el ajuste inicial.
+- Evita desvinculaciones de textura redundantes y reintenta una vinculación fallida, sin marcar éxito cuando falla el driver.
+- Flood fill Legacy: vecinos comprobados directamente sin construir dos arrays temporales por celda. 12/12 pruebas portables; mejora temporal frente a 0.8 dentro de la variación de las mediciones. Sin nueva prueba física.
+
 ## 0.8.0 — terreno y visibilidad
 
 - Oclusión CPU con semillas fronterizas, terminación temprana y cola sin inicialización redundante.
