@@ -84,3 +84,7 @@ target_compile_features(LowSpecVisibilityTests PRIVATE cxx_std_17)
 target_compile_definitions(LowSpecVisibilityTests PRIVATE PLATFORM_PC=1 PLATFORM_PC_LEGACY=1)
 target_include_directories(LowSpecVisibilityTests PRIVATE ../../src)
 add_test(NAME LowSpecVisibilityTests COMMAND LowSpecVisibilityTests)
+
+add_executable(LowSpecHardwareAdviceTests HardwareAdviceTests.cpp)
+target_compile_features(LowSpecHardwareAdviceTests PRIVATE cxx_std_17)
+add_test(NAME LowSpecHardwareAdviceTests COMMAND LowSpecHardwareAdviceTests)

@@ -132,9 +132,18 @@ inline std::vector<Group> plan(const RenderCapturedMesh& mesh,std::size_t maxTil
 }
 inline void removeAcceptedFaces(RenderCapturedMesh& source,const std::vector<unsigned char>& removed){
     if(!compatible(source)||removed.size()!=std::size_t(source.vertexCount)/4u)return;
-    std::size_t output=0;for(std::size_t i=0;i<removed.size();++i)if(!removed[i]){
-        if(i!=output)std::memmove(source.raw.data()+output*24u,source.raw.data()+i*24u,96u);++output;
+    // Preserve face order, copying each contiguous run only once. In the
+    // common case of no accepted faces this performs no copy or resize.
+    std::size_t output=0,i=0;
+    while(i<removed.size()){
+        if(removed[i]){++i;continue;}
+        const auto first=i;
+        do{++i;}while(i<removed.size()&&!removed[i]);
+        const auto count=i-first;
+        if(first!=output)std::memmove(source.raw.data()+output*24u,source.raw.data()+first*24u,count*96u);
+        output+=count;
     }
+    if(output==removed.size())return;
     source.raw.resize(output*24u);source.vertexCount=int(output*4u);
 }
 }

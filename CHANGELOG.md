@@ -2,6 +2,14 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.10.0 — recomendación de hardware y compactación
+
+- Launcher: muestra RAM y procesadores lógicos, botón de perfil sugerido conservador, confirmación antes de sobrescribir telemetría y evita escrituras de opciones idénticas.
+- Self-test del launcher verifica preferencias y recomendación en vez de devolver éxito incondicionalmente.
+- Greedy experimental: compacta caras supervivientes en bloques contiguos, conserva orden y bytes y no redimensiona si no se elimina ninguna.
+- Recompilación incremental con nombre estable RECOMPILAR.bat; alias anterior conservado.
+- 2/2 pruebas locales dirigidas a los cambios; 1.200 comparaciones adicionales de compactación. Sin nueva medición física.
+
 ## 0.9.0 — launcher y estado D3D9
 
 - Launcher OptiCraft Lite: conserva las cuatro casillas y el perfil entre arranques, con lectura compatible del archivo anterior.

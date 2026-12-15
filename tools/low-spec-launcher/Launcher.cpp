@@ -6,6 +6,7 @@
 #include <iterator>
 #include <vector>
 #include "Profiles.h"
+#include "HardwareAdvice.h"
 
 namespace fs = std::filesystem;
 namespace {
@@ -13,7 +14,8 @@ HWND selector, summary, status, play, nativeGui, greedy, capture, performance;
 HANDLE gameProcess = nullptr;
 HFONT normalFont = nullptr, titleFont = nullptr;
 HBRUSH background = nullptr;
-constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103;
+constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_RECOMMEND=104;
+int recommendedProfile=1;
 std::wstring widen(const char* s) { std::wstring out; while (*s) out += static_cast<wchar_t>(*s++); return out; }
 fs::path root() {
     std::vector<wchar_t> path(32768);
@@ -47,6 +49,7 @@ void applyOptions(const fs::path& dir, const lowSpec::Profile& profile, bool fas
         if (!fs::exists(backup)) fs::copy_file(options, backup);
     }
     const auto merged = lowSpec::mergeOptions(original, lowSpec::profileOptions(profile, fast));
+    if (merged == original) return; // Avoid a write/flush on unchanged settings.
     {
         std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
         out << merged;
@@ -66,6 +69,9 @@ void launch(HWND hwnd) {
         if (!fs::is_regular_file(exe)) { error(hwnd, L"Coloca OptiCraft.exe (build LowSpec) junto al launcher."); return; }
         if (!fs::is_regular_file(dir / L"assets.pak") && !fs::exists(dir / L"assets" / L"terrain.png")) {
             error(hwnd, L"Faltan los recursos del juego. Genera assets.pak con build_assets_gui.py y copialo junto al EXE."); return;
+        }
+        if (SendMessageW(capture,BM_GETCHECK,0,0)==BST_CHECKED && fs::exists(dir / L"low-spec-perf.csv")) {
+            if (MessageBoxW(hwnd,L"Ya existe low-spec-perf.csv. Esta captura lo reemplazara. Continuar?",L"OptiCraft Lite",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES) return;
         }
         const auto& p = lowSpec::profiles[selection()];
         const lowSpec::Preferences prefs{selection(), SendMessageW(nativeGui,BM_GETCHECK,0,0)==BST_CHECKED,
@@ -124,7 +130,14 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         SendMessageW(capture,BM_SETCHECK,prefs.capture?BST_CHECKED:BST_UNCHECKED,0);
         SendMessageW(performance,BM_SETCHECK,prefs.performance?BST_CHECKED:BST_UNCHECKED,0);
         updateSummary();
-        control(hwnd,L"STATIC",L"Online: inicia sesion Microsoft y elige servidor\r\ndesde el menu multijugador del juego.",0,25,367,410,49);
+        MEMORYSTATUSEX memory{}; memory.dwLength=sizeof(memory);
+        const std::uint64_t ram=GlobalMemoryStatusEx(&memory)?memory.ullTotalPhys/(1024ull*1024ull):0;
+        SYSTEM_INFO info{}; GetSystemInfo(&info);
+        recommendedProfile=lowSpec::recommendProfile(ram,info.dwNumberOfProcessors);
+        std::wstring advice=(ram?std::to_wstring(ram)+L" MiB":L"RAM desconocida");
+        advice+=L" | "+std::to_wstring(info.dwNumberOfProcessors)+L" hilos\r\nSugerido: "+widen(lowSpec::profiles[recommendedProfile].name);
+        control(hwnd,L"STATIC",advice.c_str(),0,25,367,282,49);
+        control(hwnd,L"BUTTON",L"Usar sugerido",BS_PUSHBUTTON|WS_TABSTOP,309,370,116,38,ID_RECOMMEND);
         play=control(hwnd,L"BUTTON",L"JUGAR",BS_DEFPUSHBUTTON|WS_TABSTOP,25,422,400,46,ID_PLAY);
         status=control(hwnd,L"STATIC",L"Tus mundos y cuentas se conservan.",0,25,480,400,25);
         return 0;
@@ -137,6 +150,14 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     case WM_COMMAND:
         if(LOWORD(wp)==ID_PROFILE && HIWORD(wp)==CBN_SELCHANGE) updateSummary();
         if(LOWORD(wp)==ID_PERFORMANCE && HIWORD(wp)==BN_CLICKED) updateSummary();
+        if(LOWORD(wp)==ID_RECOMMEND && HIWORD(wp)==BN_CLICKED) {
+            SendMessageW(selector,CB_SETCURSEL,recommendedProfile,0);
+            // A conservative recommendation never turns on experimental paths.
+            SendMessageW(nativeGui,BM_SETCHECK,BST_UNCHECKED,0);
+            SendMessageW(greedy,BM_SETCHECK,BST_UNCHECKED,0);
+            SendMessageW(performance,BM_SETCHECK,BST_UNCHECKED,0);
+            updateSummary();
+        }
         if(LOWORD(wp)==ID_PLAY && HIWORD(wp)==BN_CLICKED) launch(hwnd);
         return 0;
     case WM_TIMER:
@@ -156,7 +177,15 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
 }
 }
 int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR args,int show) {
-    if (args && std::string(args)=="--self-test") return 0;
+    if (args && std::string(args)=="--self-test") {
+        std::stringstream saved;
+        lowSpec::Preferences p{3,true,false,true,false};
+        lowSpec::writePreferences(saved,p);
+        const auto q=lowSpec::readPreferences(saved);
+        return q.profile==3 && q.nativeGui && !q.greedy && q.capture && !q.performance &&
+            lowSpec::recommendProfile(512,2)==3 &&
+            lowSpec::profileOptions(lowSpec::profiles[3]).at("fpsLimit")=="2" ? 0 : 1;
+    }
     // A second launcher cannot rewrite the same settings while a game is running.
     HANDLE mutex = CreateMutexW(nullptr,FALSE,L"Local\\OptiCraftLowSpecLauncher");
     if (!mutex) return 1;

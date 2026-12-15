@@ -74,6 +74,21 @@ int main(){
         check(a.size()==b.size());
         for(size_t i=0;i<a.size();++i){check(a[i].tile==b[i].tile&&a[i].sourceFaces==b[i].sourceFaces&&a[i].mesh.raw==b[i].mesh.raw&&a[i].mesh.vertexCount==b[i].mesh.vertexCount);}
     }
+    // Compare compaction with a simple reference across arbitrary masks,
+    // including none/all removed, long runs and isolated surviving faces.
+    for(const auto& sample:samples)for(int mode=0;mode<5;++mode){
+        auto actual=sample,expected=sample;
+        const auto count=std::size_t(sample.vertexCount)/4u;
+        std::vector<unsigned char> mask(count);
+        for(std::size_t i=0;i<count;++i)mask[i]=mode==0?0:mode==1?1:mode==2?(i%2):mode==3?(i<count/2):rng()%3==0;
+        expected.raw.clear();expected.vertexCount=0;
+        for(std::size_t i=0;i<count;++i)if(!mask[i]){
+            expected.raw.insert(expected.raw.end(),sample.raw.begin()+i*24u,sample.raw.begin()+(i+1)*24u);
+            expected.vertexCount+=4;
+        }
+        pcLegacyGreedy::removeAcceptedFaces(actual,mask);
+        check(actual.raw==expected.raw&&actual.vertexCount==expected.vertexCount);
+    }
     volatile size_t checksum=0;
     auto bench=[&](auto fn){auto start=std::chrono::steady_clock::now();for(int i=0;i<20;++i)for(const auto& m:samples)checksum+=fn(m,4,16).size();return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();};
     const auto old=bench(pcLegacyGreedyReference::plan),now=bench(pcLegacyGreedy::plan);

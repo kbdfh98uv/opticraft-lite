@@ -28,6 +28,10 @@ El usuario indicó que entró en un mundo survival nuevo. En el intervalo 12–2
 
 12/12 CTest Release en Linux. 64 combinaciones de preferencias, lectura del formato antiguo y recuperación de datos malformados; 1.000 repeticiones de vinculación sin llamadas adicionales al dispositivo simulado y reintentos después de fallo. 1.348 matrices de visibilidad equivalentes. Tres mediciones alternadas de visibilidad (10.784 cálculos por ejecución): v0.8 287,690 / 293,456 / 283,994 ms; v0.9 286,611 / 277,659 / 283,276 ms. Diferencia pequeña y no concluyente. No se compiló el launcher Win32 ni el juego Windows en esta sesión; no hay nuevos datos de FPS, memoria o conexión real.
 
+### v0.10 — validación dirigida
+
+La CI portable de v0.9 (run 49578509817) terminó correctamente. En v0.10 se ejecutaron localmente los dos targets modificados/añadidos (2/2 Release): CompactTerrain y HardwareAdvice. Se mantuvieron 4.800 comparaciones de greedy y se añadieron 1.200 de compactación con máscaras vacías, completas, alternadas, contiguas y aleatorias; resultados idénticos a la referencia. La política de hardware tiene casos de frontera y 1.008 combinaciones monotónicas. La reducción de llamadas de copia es analítica; no se midieron FPS. Se descartó un cambio de agrupación de materiales que resultó más lento en tres mediciones locales. No se recompiló Win32 localmente ni se ejecutó el conjunto completo de v0.10 en este entorno. La CI heredada PSP de v0.9 falló al construir el port; no forma parte de la certificación de PC y se conserva sin cambios.
+
 ## Reproducir pruebas
 
 Desde raíz, con Python y CMake:
@@ -47,7 +51,7 @@ En Windows usar py -3 si python3 no existe. Los mocks D3D9 solo se construyen fu
 
 ## Medición física
 
-1. Construir v0.9 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
+1. Construir v0.10 en Windows y ejecutar VERIFY-D3D9.bat; comprobar los cuatro perfiles.
 2. Mundo nuevo y copia de mundo existente: caminar cinco minutos, cargar chunks, romper y colocar bloques, revisar iluminación y animaciones, guardar/recargar, redimensionar y minimizar/restaurar. Repetir opciones experimentales por separado y juntas.
 3. LAN entre dos clientes, servidor Java compatible, cuenta Microsoft propia, reconexión, chat, bloques y chunks. Nunca registrar tokens.
 4. Mismo equipo, semilla, recorrido y duración para cada perfil. Calentamiento 60 s, medición 120 s. Activar la captura desde el launcher: low-spec-perf.csv junto al EXE, sobrescrito por captura, máximo 30 minutos. Mide intervalos de intentos de presentación, errores, backbuffer y memoria del proceso muestreada cada segundo; no GPU time, VRAM ni RAM total. Guardar cada CSV por separado.
@@ -63,7 +67,7 @@ Registrar CPU, GPU, driver, RAM física, Windows, perfil, resolución y flags. P
 
 | Área | Estado / acción |
 |---|---|
-| Build v0.9 Windows y CI | Ejecutar y comprobar artefactos |
+| Build v0.10 Windows y CI | Ejecutar y comprobar artefactos |
 | CPU y terreno | Medir generación, iluminación y reconstrucción; atacar tirones según perfiles |
 | Memoria | Medir chunks, cachés, texturas y uso total del sistema |
 | GPU | Medir lotes, estados redundantes y coste real de greedy |

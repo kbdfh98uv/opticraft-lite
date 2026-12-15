@@ -42,3 +42,7 @@ Conserva el adaptador de protocolos, autenticación Microsoft e importación de 
 ## Cambios v0.9
 
 La búsqueda de visibilidad conserva orden y límites de los seis vecinos, sin los arrays temporales por celda. Las rutas de dibujo y desactivación de textura comparten la caché de vinculación; una llamada fallida queda inválida para reintento, incluso con el mismo ID. La limpieza de texturas ya no registra una desvinculación fallida como válida. El launcher guarda preferencias locales al jugar, con lectura compatible del número de perfil antiguo; Rendimiento usa fpsLimit=0 en lugar de 2. No cambia los cuatro presupuestos ni los protocolos.
+
+## Cambios v0.10
+
+La compactación de caras supervivientes agrupa los memmove por rachas contiguas; por ejemplo, 128 caras consecutivas posteriores a una cara eliminada requieren una llamada en lugar de 128. No cambia bytes, orden ni geometría. Es una reducción de llamadas, no una medida de FPS. Se descartó la variante de agrupación de materiales con un único Group porque los microbenchmarks mostraron regresión frente a v0.9. El launcher consulta RAM total visible para Windows y procesadores lógicos; su política sugiere PSP para <=1 GiB o un procesador, PS2 para <=2 GiB, PC antigua para <=4 GiB o <=2 procesadores, Equilibrado en el resto; si faltan datos sugiere PC antigua. No mide GPU ni habilita experimentos automáticamente.
