@@ -1,0 +1,61 @@
+#pragma once
+#include <array>
+#include <map>
+#include <sstream>
+#include <string>
+#include <stdexcept>
+
+namespace lowSpec {
+struct Profile { const char* name; int width, height, distance; bool detail, animation; int particles; };
+inline constexpr std::array<Profile, 4> profiles{{
+    {"Equilibrado", 960, 540, 64, true, true, 1},
+    {"PC antigua", 640, 360, 48, false, true, 2},
+    {"PS2", 640, 360, 32, false, false, 2},
+    {"PSP extremo", 480, 272, 32, false, false, 2},
+}};
+using Options = std::map<std::string, std::string>;
+inline Options profileOptions(const Profile& p) {
+    const std::string detail = p.detail ? "true" : "false";
+    const std::string animation = p.animation ? "true" : "false";
+    return {
+        {"renderBackend", "d3d9"}, {"viewDistance", p.distance <= 32 ? "3" : "2"},
+        {"ofRenderDistanceFine", std::to_string(p.distance)}, {"particles", std::to_string(p.particles)},
+        {"fancyGraphics", detail}, {"ao", detail}, {"ofAoLevel", p.detail ? "0.5" : "0.0"},
+        {"dynamicLights", "false"}, {"pocketOptimizations", "true"}, {"advancedOpengl", "false"},
+        {"fpsLimit", "2"}, {"ofAaLevel", "0"}, {"ofAfLevel", "1"}, {"ofMipmapLevel", "0"},
+        {"ofMipmapLinear", "false"}, {"ofClouds", p.detail ? "1" : "3"},
+        {"ofTrees", "1"}, {"ofGrass", "1"}, {"ofRain", p.detail ? "1" : "3"}, {"ofWater", "1"},
+        {"ofWeather", "true"}, {"ofSky", "true"}, {"ofStars", detail}, {"ofSunMoon", "true"},
+        {"ofChunkUpdates", "1"}, {"ofChunkUpdatesDynamic", "false"}, {"ofLoadFar", "false"},
+        {"ofPreloadedChunks", "0"}, {"ofFarView", "false"}, {"ofFogOff", "false"},
+        {"ofConnectedTextures", "3"}, {"ofNaturalTextures", "false"}, {"ofBetterGrass", "3"},
+        {"ofSmoothBiomes", detail}, {"ofRandomMobs", "false"}, {"ofCustomColors", detail},
+        {"ofAnimatedTerrain", animation}, {"ofAnimatedItems", animation}, {"ofAnimatedTextures", animation},
+        {"ofAnimatedWater", p.animation ? "0" : "2"}, {"ofAnimatedLava", p.animation ? "0" : "2"},
+        {"ofAnimatedFire", animation}, {"ofAnimatedPortal", animation}, {"ofAnimatedRedstone", animation},
+        {"ofAnimatedExplosion", animation}, {"ofAnimatedFlame", animation}, {"ofAnimatedSmoke", animation},
+        {"ofVoidParticles", detail}, {"ofWaterParticles", detail}, {"ofRainSplash", detail},
+        {"ofPortalParticles", detail}, {"ofDrippingWaterLava", detail}, {"anaglyph3d", "false"},
+    };
+}
+// Preserve unrelated lines (including server addresses, key bindings and future keys).
+// Emit viewDistance before ofRenderDistanceFine: the game's parser is order-sensitive.
+inline std::string mergeOptions(const std::string& original, const Options& changes) {
+    std::istringstream in(original);
+    std::ostringstream out;
+    std::string line;
+    bool first = true;
+    while (std::getline(in, line)) {
+        if (first && line.compare(0, 3, "\xef\xbb\xbf") == 0) line.erase(0, 3);
+        first = false;
+        if (!line.empty() && line.back() == '\r') line.pop_back();
+        auto split = line.find(':');
+        if (split != std::string::npos && changes.count(line.substr(0, split))) continue;
+        out << line << '\n';
+    }
+    auto view = changes.find("viewDistance");
+    if (view != changes.end()) out << view->first << ':' << view->second << '\n';
+    for (const auto& kv : changes) if (kv.first != "viewDistance") out << kv.first << ':' << kv.second << '\n';
+    return out.str();
+}
+}

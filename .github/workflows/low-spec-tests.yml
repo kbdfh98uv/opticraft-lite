@@ -1,0 +1,36 @@
+name: LowSpec portable validation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  portable:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        mode: [release, sanitizers]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+      - name: Generate protocol pack before tests
+        run: python3 scripts/build_low_spec_proto.py
+      - name: Configure
+        shell: bash
+        run: |
+          if [ '${{ matrix.mode }}' = sanitizers ]; then
+            cmake -S tools/low-spec-launcher -B build/low-spec-tests -DCMAKE_BUILD_TYPE=Debug '-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie' '-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined -no-pie'
+          else
+            cmake -S tools/low-spec-launcher -B build/low-spec-tests -DCMAKE_BUILD_TYPE=Release
+          fi
+      - name: Build and test
+        run: |
+          cmake --build build/low-spec-tests --parallel
+          ctest --test-dir build/low-spec-tests --output-on-failure
+      - name: Verify local dependency restoration and protocol pack
+        run: |
+          python3 scripts/test_low_spec_perf.py
+          python3 scripts/test_low_spec_package.py
+          python3 scripts/test_restore_low_spec_deps.py
+          python3 scripts/test_prepare_low_spec_deps.py
+          python3 scripts/build_low_spec_proto.py
+          if git ls-files --error-unmatch resources/proto/proto.pak >/dev/null 2>&1; then git diff --exit-code -- resources/proto/proto.pak; fi
