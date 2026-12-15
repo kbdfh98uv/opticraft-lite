@@ -58,3 +58,7 @@ El launcher aplica ventana inicial y distancia independientemente mediante prefe
 ## Cambios v0.13
 
 El flood fill conserva una copia de los 4.096 bytes de opacidad como tabla de visita. Cualquier byte no nulo representa una celda bloqueada o ya visitada; las celdas de aire se marcan al encolarse. Se evita leer dos tablas por candidato, conservando orden de exploración y shortcut previo. La memoria temporal no aumenta. El launcher usa los colores de sistema, incorpora acceso a la carpeta y reserva su timer antes de iniciar el proceso. Si el guardado de preferencias falla, no inicia el juego ni aplica opciones; los códigos de error se muestran en pantalla. No se certifica todavía la UI Win32 en hardware.
+
+## Corrección de muestreo v0.13.1
+
+Direct3D 9 conserva los filtros por etapa, no por textura. Cada registro conserva ahora MIN/MAG/MIP, clamp y anisotropía; el backend aplica la política cuando cambia la vinculación, incluso en tiles repetibles, y mantiene la caché existente de estados. Se elimina la restauración especial basada en el estado de la textura previa. Esta corrección no cambia assets ni resolución.

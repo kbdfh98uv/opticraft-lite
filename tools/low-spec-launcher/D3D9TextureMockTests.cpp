@@ -23,7 +23,7 @@ void pcD3D9ClearQueries(){}
 bool pcD3D9SetSamplerState(DWORD stage,D3DSAMPLERSTATETYPE type,DWORD v){device.sampler[stage][type]=v;return true;}
 PcD3D9TextureRecord::~PcD3D9TextureRecord(){if(texture)texture->Release();}
 PcD3D9TextureRecord::PcD3D9TextureRecord(PcD3D9TextureRecord&& o) noexcept{*this=std::move(o);}
-PcD3D9TextureRecord& PcD3D9TextureRecord::operator=(PcD3D9TextureRecord&& o) noexcept{if(this!=&o){if(texture)texture->Release();texture=o.texture;o.texture=nullptr;width=o.width;height=o.height;maxLevel=o.maxLevel;blur=o.blur;clamp=o.clamp;}return *this;}
+PcD3D9TextureRecord& PcD3D9TextureRecord::operator=(PcD3D9TextureRecord&& o) noexcept{if(this!=&o){if(texture)texture->Release();texture=o.texture;o.texture=nullptr;width=o.width;height=o.height;maxLevel=o.maxLevel;blur=o.blur;clamp=o.clamp;minFilter=o.minFilter;magFilter=o.magFilter;mipFilter=o.mipFilter;anisotropy=o.anisotropy;}return *this;}
 void check(bool b){if(!b)std::abort();}
 int main(){
     namespace dx = PcD3D9RenderBackend;
@@ -56,9 +56,23 @@ int main(){
     const int child=pcD3D9RepeatTileTexture(10,18);check(child==100&&pcD3D9RepeatTileTexture(10,18)==child);
     auto* repeat=pcD3D9LookupTexture(child);check(repeat&&repeat->format==D3DFMT_A8R8G8B8&&repeat->levels[0].width==16);
     auto& tile=repeat->levels[0].bytes;check(tile[0]==255&&tile[1]==17&&tile[2]==34&&tile[3]==255);
-    device.sampler[0][D3DSAMP_ADDRESSU]=D3DTADDRESS_CLAMP;device.sampler[0][D3DSAMP_MAGFILTER]=D3DTEXF_LINEAR;
+    // Alternate independently configured font-like and panorama-like textures.
+    check(dx::renderTextureBeginUpload(50,2,2,0,false,true,false,false));
+    dx::renderTextureParameters(false,false,true);
+    check(dx::renderTextureBeginUpload(51,2,2,1,true,false,false,false));
+    dx::renderTextureParameters(true,true,false);
+    dx::renderApplyTextureQuality(true,1,false,1);
+    for(int i=0;i<100;++i) {
+        dx::renderBindTexture(50);
+        check(device.sampler[0][D3DSAMP_ADDRESSU]==D3DTADDRESS_CLAMP&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_POINT&&device.sampler[0][D3DSAMP_MIPFILTER]==D3DTEXF_NONE);
+        dx::renderBindTexture(51);
+        check(device.sampler[0][D3DSAMP_ADDRESSU]==D3DTADDRESS_WRAP&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_LINEAR&&device.sampler[0][D3DSAMP_MIPFILTER]==D3DTEXF_POINT);
+    }
+    dx::renderSetActiveTextureUnit(0x84c1);dx::renderBindTexture(50);
+    check(device.sampler[1][D3DSAMP_MAGFILTER]==D3DTEXF_POINT&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_LINEAR);
+    dx::renderSetActiveTextureUnit(0x84c0);
     dx::renderBindTexture(child);check(device.sampler[0][D3DSAMP_ADDRESSU]==D3DTADDRESS_WRAP&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_POINT);
-    dx::renderBindTexture(10);check(device.sampler[0][D3DSAMP_ADDRESSU]==D3DTADDRESS_CLAMP&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_LINEAR);
+    dx::renderBindTexture(10);check(device.sampler[0][D3DSAMP_ADDRESSU]==D3DTADDRESS_WRAP&&device.sampler[0][D3DSAMP_MAGFILTER]==D3DTEXF_POINT);
     unsigned char green[]={0,255,0,255};dx::renderTextureSubImageRgba(0,32,16,1,1,green);check(tile[0]==0&&tile[1]==255&&tile[2]==0&&tile[3]==255);
     device.rejectCompact=true;check(dx::renderTextureBeginUpload(10,256,256,0,false,false,true,false));dx::renderTextureImageRgba(0,256,256,atlas.data());
     check(pcD3D9LookupTexture(child)==repeat&&tile[0]==255&&tile[1]==16&&tile[2]==32&&tile[3]==255);

@@ -38,31 +38,26 @@ void forgetRepeatLookup(const RepeatTile& child) {
 }
 constexpr int kRepeatSize=16;
 constexpr std::size_t kMaxRepeatTiles=256;
-struct RepeatSampler {
-    bool active=false;
-    std::array<DWORD,5> previous{};
-};
-RepeatSampler g_repeatSampler;
-constexpr std::array<D3DSAMPLERSTATETYPE,5> kRepeatStates={D3DSAMP_ADDRESSU,D3DSAMP_ADDRESSV,D3DSAMP_MINFILTER,D3DSAMP_MAGFILTER,D3DSAMP_MIPFILTER};
-constexpr std::array<DWORD,5> kRepeatValues={D3DTADDRESS_WRAP,D3DTADDRESS_WRAP,D3DTEXF_POINT,D3DTEXF_POINT,D3DTEXF_NONE};
-
-void setRepeatSampler(bool active)
+// D3D9 sampler state belongs to the stage, unlike OpenGL's texture object.
+// Restore the selected texture's own policy on each real binding change.
+bool applyTextureSampler(DWORD stage, const PcD3D9TextureRecord& record)
 {
-    if(active==g_repeatSampler.active)return;
-    IDirect3DDevice9* device=pcD3D9Device();
-    if(!device){g_repeatSampler.active=false;return;}
-    if(active){
-        // Query actual previous state, including state set before this draw.
-        for(std::size_t i=0;i<kRepeatStates.size();++i){
-            DWORD value=kRepeatValues[i];
-            if(FAILED(device->GetSamplerState(0,kRepeatStates[i],&value)))return;
-            g_repeatSampler.previous[i]=value;
-        }
-        for(std::size_t i=0;i<kRepeatStates.size();++i)pcD3D9SetSamplerState(0,kRepeatStates[i],kRepeatValues[i]);
-    }else{
-        for(std::size_t i=0;i<kRepeatStates.size();++i)pcD3D9SetSamplerState(0,kRepeatStates[i],g_repeatSampler.previous[i]);
-    }
-    g_repeatSampler.active=active;
+    bool ok=true;
+    const DWORD address=record.clamp?D3DTADDRESS_CLAMP:D3DTADDRESS_WRAP;
+    ok=pcD3D9SetSamplerState(stage,D3DSAMP_ADDRESSU,address)&&ok;
+    ok=pcD3D9SetSamplerState(stage,D3DSAMP_ADDRESSV,address)&&ok;
+    ok=pcD3D9SetSamplerState(stage,D3DSAMP_MINFILTER,record.minFilter)&&ok;
+    ok=pcD3D9SetSamplerState(stage,D3DSAMP_MAGFILTER,record.magFilter)&&ok;
+    ok=pcD3D9SetSamplerState(stage,D3DSAMP_MIPFILTER,record.mipFilter)&&ok;
+    ok=pcD3D9SetSamplerState(stage,D3DSAMP_MAXANISOTROPY,record.anisotropy)&&ok;
+    ok=pcD3D9SetSamplerState(stage,D3DSAMP_MAXMIPLEVEL,0)&&ok;
+    return ok;
+}
+PcD3D9TextureRecord* boundRecord()
+{
+    auto& state=pcD3D9State();
+    const auto it=state.textures.find(state.boundTextureIds[static_cast<std::size_t>(state.activeTextureUnit)]);
+    return it==state.textures.end()?nullptr:&it->second;
 }
 
 bool copyRepeatTile(IDirect3DTexture9* atlas,IDirect3DTexture9* tile,int tileIndex)
@@ -171,7 +166,9 @@ void pcD3D9BindTextureStage(int stage)
 
     if (SUCCEEDED(device->SetTexture(stage, texture))) {
         state.appliedTextures[index] = texture;
-        state.appliedTextureValid[index] = true;
+        const auto record=state.textures.find(state.boundTextureIds[index]);
+        state.appliedTextureValid[index] = !texture || record==state.textures.end() ||
+            applyTextureSampler(static_cast<DWORD>(stage),record->second);
     } else {
         state.appliedTextureValid[index] = false;
     }
@@ -179,7 +176,6 @@ void pcD3D9BindTextureStage(int stage)
 
 void pcD3D9ClearTextures()
 {
-    setRepeatSampler(false);
     g_repeatTiles.clear();
     g_repeatLookupAtlas=0;
     g_repeatLookup.fill(0);
@@ -206,7 +202,6 @@ void renderBindTexture(int texture)
     auto& state = pcD3D9State();
     const std::size_t index = static_cast<std::size_t>(state.activeTextureUnit);
     const auto repeat=g_repeatTiles.find(texture);
-    if(index==0)setRepeatSampler(repeat!=g_repeatTiles.end());
     if(repeat!=g_repeatTiles.end()&&repeat->second.dirty)refreshRepeatTile(texture,repeat->second);
     if (state.boundTextureIds[index] == texture) {
         if (!state.appliedTextureValid[index]) pcD3D9BindTextureStage(state.activeTextureUnit);
@@ -280,7 +275,6 @@ void renderDeleteTextures(int count, const int* textures)
             else ++it;
         }
         if(!children.empty())renderDeleteTextures(static_cast<int>(children.size()),children.data());
-        if(state.boundTextureIds[0]==id)setRepeatSampler(false);
         for (int stage = 0; stage < 2; ++stage)
         {
             if (state.boundTextureIds[static_cast<std::size_t>(stage)] == id)
@@ -313,6 +307,8 @@ bool renderTextureBeginUpload(int texture, int width, int height, int maxLevel,
     record.maxLevel = std::min(std::max(maxLevel, 0), availableLevels);
     record.blur = blur;
     record.clamp = clamp;
+    record.minFilter = record.magFilter = blur ? D3DTEXF_LINEAR : D3DTEXF_POINT;
+    record.mipFilter = record.maxLevel > 0 ? D3DTEXF_LINEAR : D3DTEXF_NONE;
     const UINT levels = static_cast<UINT>(record.maxLevel + 1);
     // Only the two pixel-art atlases, only on the explicitly selected extreme profiles.
     // Keep all other textures (including lightmaps, fonts and skins) at full precision.
@@ -339,7 +335,6 @@ bool renderTextureBeginUpload(int texture, int width, int height, int maxLevel,
         }
     }
     const std::size_t activeIndex = static_cast<std::size_t>(state.activeTextureUnit);
-    if(activeIndex==0)setRepeatSampler(false);
     state.boundTextureIds[activeIndex] = texture;
     state.boundTextures[activeIndex] = uploadedTexture;
     pcD3D9MarkDrawStateDirty();
@@ -398,15 +393,17 @@ void renderTextureSubImageRgba(int level, int x, int y, int width, int height, c
 
 void renderTextureParameters(bool blur, bool mipmaps, bool clamp)
 {
-    IDirect3DDevice9* device = pcD3D9Device();
-    if (device == nullptr)
-        return;
-    const DWORD stage = static_cast<DWORD>(pcD3D9State().activeTextureUnit);
-    pcD3D9SetSamplerState(stage, D3DSAMP_MINFILTER, blur ? D3DTEXF_LINEAR : D3DTEXF_POINT);
-    pcD3D9SetSamplerState(stage, D3DSAMP_MAGFILTER, blur ? D3DTEXF_LINEAR : D3DTEXF_POINT);
-    pcD3D9SetSamplerState(stage, D3DSAMP_MIPFILTER, mipmaps ? D3DTEXF_LINEAR : D3DTEXF_NONE);
-    pcD3D9SetSamplerState(stage, D3DSAMP_ADDRESSU, clamp ? D3DTADDRESS_CLAMP : D3DTADDRESS_WRAP);
-    pcD3D9SetSamplerState(stage, D3DSAMP_ADDRESSV, clamp ? D3DTADDRESS_CLAMP : D3DTADDRESS_WRAP);
+    if (!pcD3D9Device()) return;
+    auto& state=pcD3D9State();
+    const DWORD stage=static_cast<DWORD>(state.activeTextureUnit);
+    PcD3D9TextureRecord temporary;
+    auto* record=boundRecord();
+    if (!record) record=&temporary;
+    record->blur=blur;
+    record->clamp=clamp;
+    record->minFilter=record->magFilter=blur?D3DTEXF_LINEAR:D3DTEXF_POINT;
+    record->mipFilter=mipmaps?D3DTEXF_LINEAR:D3DTEXF_NONE;
+    if(!applyTextureSampler(stage,*record)) state.appliedTextureValid[stage]=false;
 }
 
 void renderApplyTextureQuality(bool blur, int mipmapLevel, bool mipmapLinear, int anisotropy)
@@ -423,13 +420,15 @@ void renderApplyTextureQuality(bool blur, int mipmapLevel, bool mipmapLinear, in
     const DWORD usedAnisotropy = std::min<DWORD>(static_cast<DWORD>(requestedAnisotropy), maximumAnisotropy);
     const bool anisotropic = usedAnisotropy > 1 && (caps.TextureFilterCaps & D3DPTFILTERCAPS_MINFANISOTROPIC) != 0;
 
-    pcD3D9SetSamplerState(stage, D3DSAMP_MINFILTER,
-                            anisotropic ? D3DTEXF_ANISOTROPIC : minFilter(blur, mipmapLevel, mipmapLinear));
-    pcD3D9SetSamplerState(stage, D3DSAMP_MAGFILTER, blur ? D3DTEXF_LINEAR : D3DTEXF_POINT);
-    pcD3D9SetSamplerState(stage, D3DSAMP_MIPFILTER,
-                            mipmapLevel > 0 ? (mipmapLinear ? D3DTEXF_LINEAR : D3DTEXF_POINT) : D3DTEXF_NONE);
-    pcD3D9SetSamplerState(stage, D3DSAMP_MAXANISOTROPY, usedAnisotropy);
-    pcD3D9SetSamplerState(stage, D3DSAMP_MAXMIPLEVEL, 0);
+    PcD3D9TextureRecord temporary;
+    auto* record=boundRecord();
+    if (!record) record=&temporary;
+    record->blur=blur;
+    record->minFilter=anisotropic ? D3DTEXF_ANISOTROPIC : minFilter(blur, mipmapLevel, mipmapLinear);
+    record->magFilter=blur ? D3DTEXF_LINEAR : D3DTEXF_POINT;
+    record->mipFilter=mipmapLevel>0 ? (mipmapLinear?D3DTEXF_LINEAR:D3DTEXF_POINT) : D3DTEXF_NONE;
+    record->anisotropy=usedAnisotropy;
+    if(!applyTextureSampler(stage,*record)) pcD3D9State().appliedTextureValid[stage]=false;
 }
 
 int renderGetMaxAnisotropy()

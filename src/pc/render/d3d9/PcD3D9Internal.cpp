@@ -164,6 +164,10 @@ PcD3D9TextureRecord& PcD3D9TextureRecord::operator=(PcD3D9TextureRecord&& other)
     maxLevel = other.maxLevel;
     blur = other.blur;
     clamp = other.clamp;
+    minFilter = other.minFilter;
+    magFilter = other.magFilter;
+    mipFilter = other.mipFilter;
+    anisotropy = other.anisotropy;
     other.texture = nullptr;
     return *this;
 }

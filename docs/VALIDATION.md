@@ -90,3 +90,7 @@ Registrar CPU, GPU, driver, RAM física, Windows, perfil, resolución y flags. P
 | Jugabilidad y red | Pruebas físicas de guardado, LAN y autenticación real |
 
 No hay certificación de 30 FPS sostenidos, 512 MB ni online real en el equipo objetivo.
+
+### 0.13.1 — regresión de fuentes
+
+Capturas del usuario confirman que reparar assets.pak recuperó skins y botones; persisten trazos en fuentes. Se identificó que el backend D3D9 no restauraba la política de muestreo al cambiar de textura. El cambio guarda filtros por textura, incluidos los tiles repetibles, y añade 100 alternancias en el mock y una comprobación de independencia entre etapas. Prueba aún pendiente de CI y de verificación visual Windows; no se afirma que resuelva todos los artefactos.

@@ -24,6 +24,10 @@ struct PcD3D9TextureRecord
     int maxLevel = 0;
     bool blur = false;
     bool clamp = false;
+    DWORD minFilter = D3DTEXF_POINT;
+    DWORD magFilter = D3DTEXF_POINT;
+    DWORD mipFilter = D3DTEXF_NONE;
+    DWORD anisotropy = 1;
 
     ~PcD3D9TextureRecord();
     PcD3D9TextureRecord() = default;

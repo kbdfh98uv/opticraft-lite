@@ -2,6 +2,10 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.1 — corrección de estados de muestreo D3D9
+
+- Guarda los filtros y direcciones por textura y los restaura al cambiar de textura, también para tiles repetibles. Evita que una fuente herede el filtrado del panorama. Prueba mock de alternancia añadida; validación visual Windows pendiente.
+
 ## 0.13.0 — visibilidad, interfaz y correcciones de arranque
 
 - Visibilidad Legacy: una única tabla de opacidad/visita, eliminando un acceso por vecino; 2.696 comparaciones exactas, incluidas opacidades no binarias. Microbenchmark Release local: mediana 570,248 → 305,062 ms (46,5% menos tiempo; 21.568 cálculos por ejecución).
