@@ -1,5 +1,17 @@
 # Validación y hoja de ruta
 
+## Línea base de CI v0.13.6
+
+En el commit base `056bcd5`, la última ejecución consultada de
+[LowSpec Windows x86, run 8](https://github.com/kbdfh98uv/opticraft-lite/actions/runs/49636913030)
+y [LowSpec portable validation, run 12](https://github.com/kbdfh98uv/opticraft-lite/actions/runs/49953889852)
+terminaron en fallo. Los logs de esos jobs ya no pudieron recuperarse durante
+esta revisión, así que no se atribuye una causa no verificada. La CI portable
+ya se ejecutaba en pull requests; esta corrección añade también la ejecución
+del build Windows x86 en los pull requests hacia `main`. Ambas deben volver
+a ejecutarse antes de considerar validada la revisión.
+
+
 ## Evidencia disponible
 
 Resultados históricos de desarrollo, no resultados de una ejecución nueva de CI:
