@@ -9,6 +9,8 @@ Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanec
 - La CI Windows x86 se ejecuta también en pull requests hacia main.
 - Eliminada la referencia obsoleta al submódulo quirc, que no es utilizado ni restaurado por el build PC de Lite.
 - Documentados el orden de selección del backend y el estado fallido de la CI anterior, sin atribuir causas no observadas.
+- Añadido `BUILD-PORTABLE-WINDOWS.bat`: prepara MSYS2 en un área temporal, verifica el SHA-256 del archivo oficial, compila Windows x86 con un solo trabajo, ejecuta CTest y comprobaciones de inicio, y elimina los intermediarios al terminar. La ruta aún necesita una ejecución en Windows real; no se declara compilación certificada.
+- Corregida la versión del manifiesto del empaquetador para que identifique los paquetes como v0.13.7.
 
 ## 0.13.6 — diagnóstico nativo y reducción de dependencias retro
 
