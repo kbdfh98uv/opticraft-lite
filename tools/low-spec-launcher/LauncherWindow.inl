@@ -51,7 +51,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         graphicsSelector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,0,0,0,0,ID_PROFILE);
         addComboItem(graphicsSelector,L"Automático");
         for(const auto& p:lowSpec::profiles) addComboItem(graphicsSelector,widen(p.name).c_str());
-        configureComboDropDown(graphicsSelector,34,5);
+        configureComboDropDown(graphicsSelector,5);
         summary=control(hwnd,L"STATIC",L"",0,0,0,0,0,ID_SUMMARY);
         hardwareAdvice=control(hwnd,L"STATIC",L"",0,0,0,0,0,ID_ADVICE);
         nativeGui=control(hwnd,L"BUTTON",L"Interfaz nítida (experimental)",WS_TABSTOP,0,0,0,0,ID_NATIVE_GUI);
@@ -62,14 +62,14 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         distanceLabel=control(hwnd,L"STATIC",L"Distancia de visión",0,0,0,0,0,ID_DISTANCE_LABEL);
         distanceSelector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,0,0,0,0,ID_DISTANCE);
         for(const wchar_t* label:{L"Según perfil",L"32 bloques",L"48 bloques",L"64 bloques"}) addComboItem(distanceSelector,label);
-        configureComboDropDown(distanceSelector,34,4);
+        configureComboDropDown(distanceSelector,4);
         windowLabel=control(hwnd,L"STATIC",L"Ventana inicial",0,0,0,0,0,ID_WINDOW_LABEL);
         windowSelector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,0,0,0,0,ID_WINDOW);
         for(const auto& choice:lowSpec::windowChoices) {
             const std::wstring label=choice.width?std::to_wstring(choice.width)+L" × "+std::to_wstring(choice.height):L"Según perfil";
             addComboItem(windowSelector,label.c_str());
         }
-        configureComboDropDown(windowSelector,34,7);
+        configureComboDropDown(windowSelector,7);
         aboutText=control(hwnd,L"STATIC",L"OptiCraft Lite\r\n\r\nUn launcher ligero para la edición Low-Spec de OptiCraft.\r\n\r\nVersión 0.13.7\r\nMotor nativo C/C++ · Windows x86 · Direct3D 9\r\n\r\nLos perfiles locales de esta ventana son etiquetas guardadas en el launcher. Las cuentas de juego se administran por separado.",SS_LEFT,0,0,0,0,ID_ABOUT_TEXT);
         folderButton=control(hwnd,L"BUTTON",L"Abrir carpeta",WS_TABSTOP,0,0,0,0,ID_FOLDER);
 
