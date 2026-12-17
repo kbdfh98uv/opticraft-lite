@@ -82,11 +82,31 @@ En `bin/gcc32-legacy-release/` deben existir los dos EXE, assets.pak y proto.pak
 
 El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabilidad. También se puede iniciar directamente OptiCraft.exe desde su directorio con `--d3d9 --require-d3d9 --window-size 640x360`; eso no aplica todas las opciones de un perfil.
 
-## 5. GitHub Actions
+## 5. Compilación portable local en Windows
+
+Para compilar la rama corregida en una PC Windows sin instalar Git, Python, CMake, Ninja o MinGW de forma permanente:
+
+```bat
+BUILD-PORTABLE-WINDOWS.bat
+```
+
+Para colocar **todo el trabajo temporal** en otra unidad (por ejemplo, un pendrive o disco externo con suficiente espacio):
+
+```bat
+BUILD-PORTABLE-WINDOWS.bat E:\OCBuild
+```
+
+Requiere Windows 10/11 de 64 bits, conexión a Internet y al menos 5 GB libres temporalmente en la unidad elegida. Ejecutar desde un checkout Git de la rama `fix/critical-build-docs-backend`; los archivos rastreados deben estar limpios. El script usa el PowerShell incluido en Windows, descarga el archivo autoextraíble oficial de MSYS2 y verifica su SHA-256 con el digest publicado por GitHub antes de ejecutarlo. MSYS2, Git, Python, MinGW32, CMake, Ninja, dependencias, fuentes de trabajo y compilación quedan confinados en una carpeta temporal.
+
+Construye con un solo trabajo simultáneo, ejecuta CTest y las comprobaciones de inicio de ambos ejecutables. Al finalizar elimina el entorno temporal y conserva únicamente `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` en el repositorio. Si falla, conserva un log pequeño en la carpeta de trabajo para poder diagnosticarlo. No instala nada en Program Files, no escribe en el registro y no modifica el PATH permanente.
+
+**El ZIP es un paquete de compilación, no una instalación lista para jugar:** incluye los ejecutables y `proto.pak`, pero no contiene `assets.pak` ni otros recursos propietarios. Hace falta disponer de los recursos de una copia legítima del juego para completar la instalación. El helper todavía debe ejecutarse en una PC Windows real antes de considerar certificada esta ruta.
+
+## 6. GitHub Actions
 
 [LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en push a main y en pull requests hacia main cuando cambian fuentes o archivos de compilación relevantes; también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio privado. Restaura dependencias, compila, ejecuta CTest y comprueba carga de ambos EXE con --help y --self-test; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
 
-## 6. Windows retro (experimental)
+## 7. Windows retro (experimental)
 
 Consulta [plan y prueba de Windows antiguos](docs/WINDOWS_RETRO.md). El preset
 `gcc32-retro-xp-probe` y `gcc32-retro-win98-probe` son **separados,
@@ -96,6 +116,6 @@ moderno. No sustituyen la compilación principal. El nuevo
 `BUILD-RETRO-NATIVE-SMOKE.bat` construye un diagnóstico Win32/GDI separado
 del juego, sin GLFW. No requiere packs ni CMake.
 
-## 7. Datos personales
+## 8. Datos personales
 
 El launcher conserva opciones ajenas al perfil, crea options.low-spec.bak una vez y no borra mundos, servers.dat ni accounts.nbt. Para restaurar opciones, cerrar el juego y copiar el respaldo sobre options.txt. Nunca subir accounts.json/accounts.nbt, tokens ni mundos personales. Los recursos descargados, archivos de compilación y paquetes locales no deben versionarse.
