@@ -18,11 +18,11 @@ REM installer exports DEVKITPRO=/opt/devkitpro into the Windows environment too,
 REM where it does not resolve.
 REM
 REM Usage:
-REM   build wii.bat              incremental bring-up build (src/wii/main_wii.cpp)
-REM   build wii.bat game         build the full game instead of the bring-up test
-REM   build wii.bat clean        wipe the bring-up build dir first
-REM   build wii.bat clean game   wipe the full-game build dir first
-REM   build wii.bat data         stage data/ into bin/wii/sd/apps/BetaPlusPlus/data
+REM   build wii.bat              configure and build the full game (wii-release)
+REM   build wii.bat game         explicit alias for the full-game preset
+REM   build wii.bat clean        wipe build\wii-release before building
+REM   build wii.bat clean game   same clean full-game build
+REM   build wii.bat data         stage data/ into bin/wii/sd/apps/OptiCraft/data
 REM
 REM Any argument that is not one of those keywords is forwarded verbatim to the
 REM configure step, so build options go through this same entry point instead of
@@ -102,7 +102,12 @@ REM through the cmake `wii-data` target. Going through cmake would require a
 REM configured build directory and would have to know *which* preset was
 REM configured (wii-release or wii-game); this works before any build at all.
 if defined DODATA (
-    set "SDDATA=bin\wii\sd\apps\BetaPlusPlus\data"
+    if not exist "data\assets\font.txt" (
+        echo ERROR: data\assets\font.txt was not found.
+        echo Supply the loose Wii resource tree before staging data/.
+        goto :fail
+    )
+    set "SDDATA=bin\wii\sd\apps\OptiCraft\data"
     echo Staging assets into !SDDATA! ...
     if not exist "!SDDATA!" mkdir "!SDDATA!"
     xcopy /E /I /Y /Q "data\assets"    "!SDDATA!\assets"
@@ -144,7 +149,7 @@ if errorlevel 1 goto :fail
 
 echo.
 echo Done. Deploy: copy bin\wii\sd\* to the root of the SD card.
-echo        Dolphin: open bin\wii\BetaPlusPlus.elf directly.
+echo        Dolphin: open bin\wii\OptiCraft.elf directly.
 pause
 exit /b 0
 
