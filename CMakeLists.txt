@@ -310,9 +310,9 @@ file(GLOB_RECURSE OPTICRAFT_HEADERS CONFIGURE_DEPENDS
 )
 
 if(WIN32)
-    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "[/\\]pc[/\\]linux[/\\]")
+    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "/pc/linux/")
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "[/\\]pc[/\\]win32[/\\]")
+    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "/pc/win32/")
 else()
     message(FATAL_ERROR "OptiCraft supports Windows and Linux desktop builds only")
 endif()
