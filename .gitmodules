@@ -3,7 +3,8 @@
 	url = https://github.com/madler/zlib.git
 [submodule "external/stb"]
 	path = external/stb
-	url = https://github.com/nothings/stb.git[submodule "external/mbedtls"]
+	url = https://github.com/nothings/stb.git
+[submodule "external/mbedtls"]
 	path = external/mbedtls
 	url = https://github.com/Mbed-TLS/mbedtls.git
 [submodule "external/glfw"]
