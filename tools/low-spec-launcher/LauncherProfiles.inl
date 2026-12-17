@@ -24,15 +24,14 @@ void saveUserProfiles() {
     } catch(...) {}
     try { std::ofstream out(root()/L"launcher-user-index.txt",std::ios::trunc); out<<selectedUser<<"\n"; } catch(...) {}
 }
-void configureComboDropDown(HWND combo,int itemHeight,int maxVisible) {
+void configureComboDropDown(HWND combo,int maxVisible) {
     if(!combo) return;
     const int count=static_cast<int>(SendMessageW(combo,CB_GETCOUNT,0,0));
     if(count<=0) return;
     const int visible=std::max(1,std::min(count,maxVisible));
-    // Set both the visible-item floor and physical popup height. The second
-    // message also covers older Windows versions that ignore CB_SETMINVISIBLE.
+    // CB_SETMINVISIBLE requests enough rows for the list. Actual row height
+    // is supplied to the owner-drawn combo through WM_MEASUREITEM.
     SendMessageW(combo,CB_SETMINVISIBLE,static_cast<WPARAM>(visible),0);
-    SendMessageW(combo,CB_SETDROPPEDHEIGHT,static_cast<WPARAM>(visible*itemHeight),0);
 }
 bool validMinecraftUsername(const std::wstring& name) {
     if(name.size()<3 || name.size()>16) return false;
@@ -49,7 +48,7 @@ void updateUserSelector() {
     for(const auto& name:userProfiles) SendMessageW(userSelector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name.c_str()));
     if(selectedUser<0 || selectedUser>=static_cast<int>(userProfiles.size())) selectedUser=0;
     SendMessageW(userSelector,CB_SETCURSEL,selectedUser,0);
-    configureComboDropDown(userSelector,54,8);
+    configureComboDropDown(userSelector,8);
     if(deleteUserButton) EnableWindow(deleteUserButton,userProfiles.size()>1);
 }
 void loadSelectedUserIndex() {
