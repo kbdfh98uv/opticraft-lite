@@ -1,0 +1,2 @@
+#include "LauncherResources.h"
+IDR_LAUNCHER_BACKGROUND RCDATA "@CMAKE_CURRENT_SOURCE_DIR@/assets/launcher-background.jpg"
