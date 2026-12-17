@@ -9,9 +9,9 @@ namespace lowSpec {
 struct Profile { const char* name; int width, height, distance; bool detail, animation; int particles; };
 inline constexpr std::array<Profile, 4> profiles{{
     {"Equilibrado", 960, 540, 64, true, true, 1},
-    {"PC antigua", 640, 360, 48, false, true, 2},
-    {"PS2", 640, 360, 32, false, false, 2},
-    {"PSP extremo", 480, 272, 32, false, false, 2},
+    {"Ligero", 640, 360, 48, false, true, 2},
+    {"Muy ligero", 640, 360, 32, false, false, 2},
+    {"Ultra ligero", 480, 272, 32, false, false, 2},
 }};
 inline constexpr std::array<int,4> distanceChoices{{0,32,48,64}};
 inline constexpr bool validDistance(int value) {
