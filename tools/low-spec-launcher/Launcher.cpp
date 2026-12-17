@@ -234,7 +234,6 @@ void drawOwnerButton(const DRAWITEMSTRUCT& item) {
         SetBkMode(item.hDC,TRANSPARENT);
         SetTextColor(item.hDC,disabled?MUTED:TEXT_SOFT);
         HGDIOBJ oldFont=SelectObject(item.hDC,normalFont);
-        DrawTextW(item.hDC,L"",0,&label,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
         const int length=GetWindowTextLengthW(item.hwndItem);
         std::vector<wchar_t> text(static_cast<std::size_t>(length)+1);
         GetWindowTextW(item.hwndItem,text.data(),length+1);
@@ -447,7 +446,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             drawOwnerCombo(*item);
             return TRUE;
         }
-        break;
+        return DefWindowProcW(hwnd,msg,wp,lp);
     }
     case WM_MEASUREITEM: {
         auto* item=reinterpret_cast<MEASUREITEMSTRUCT*>(lp);
@@ -455,7 +454,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             item->itemHeight=31;
             return TRUE;
         }
-        break;
+        return DefWindowProcW(hwnd,msg,wp,lp);
     }
     case WM_SYSCOLORCHANGE:
         InvalidateRect(hwnd,nullptr,TRUE);
