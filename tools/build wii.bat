@@ -100,7 +100,7 @@ goto parseargs
 REM Staging is a plain directory copy, so it is done with xcopy rather than
 REM through the cmake `wii-data` target. Going through cmake would require a
 REM configured build directory and would have to know *which* preset was
-REM configured (wii-release or wii-game); this works before any build at all.
+REM configured (wii-release or wii-bringup); this works before any build at all.
 if defined DODATA (
     if not exist "data\assets\font.txt" (
         echo ERROR: data\assets\font.txt was not found.
