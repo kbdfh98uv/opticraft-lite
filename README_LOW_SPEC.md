@@ -52,14 +52,14 @@ El compilador debe indicar `i686-w64-mingw32`. Ajusta la ruta si MSYS2 está ins
 ## 2. Primera instalación
 
 ```powershell
-git clone https://github.com/kbdfh98uv/opticraft-lite.git
+git clone --recurse-submodules https://github.com/kbdfh98uv/opticraft-lite.git
 cd opticraft-lite
 .\BUILD-AND-PLAY.bat
 ```
 
 El BAT comprueba las herramientas y pregunta antes de generar los recursos. No instala MSYS2 ni paquetes por su cuenta. `BUILD-LOW-SPEC.bat` es la alternativa si ya tienes recursos o solo quieres compilar.
 
-Este fork no contiene gitlinks para las seis dependencias de build: `.gitmodules` conserva sus URLs, pero `git submodule update --init` no basta para recuperarlas. El restaurador `scripts/prepare_low_spec_deps.py` usa la revisión upstream `5692302d45474beafa0c0ed5428a8ef570c96508`, recupera zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS (incluye framework) y stb, y comprueba las revisiones antes de exportarlas. `quirc` no forma parte del build PC de Lite y se eliminó su entrada obsoleta. Si las seis dependencias ya están completas, las deja intactas; rechaza instalaciones parciales. Los archivos vendorizados de GLAD se conservan. Para usar una copia upstream limpia y exacta con dependencias:
+El clon normal debe usar `--recurse-submodules` para inicializar las siete dependencias fijadas en `.gitmodules`, incluida `quirc` (requerida por el build 3DS). El flujo low-spec de Windows no descarga submódulos durante el checkout: `scripts/prepare_low_spec_deps.py` recupera las seis dependencias del build PC desde la revisión upstream `5692302d45474beafa0c0ed5428a8ef570c96508`: zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS (incluye framework) y stb. Esto también se aplica al ZIP portable, que no trae el contenido de los submódulos. Las dependencias completas se dejan intactas; las instalaciones parciales se rechazan. `quirc` no forma parte del build PC. `external/glad` permanece vendorizado en el repositorio. Para usar una copia upstream limpia y exacta con dependencias:
 
 ```powershell
 .\BUILD-LOW-SPEC.bat "C:\ruta\checkout-original"
