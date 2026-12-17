@@ -100,7 +100,7 @@ El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabili
 
 ## 5. Compilación portable local en Windows
 
-Para compilar la rama corregida en una PC Windows sin instalar Git, Python, CMake, Ninja o MinGW de forma permanente:
+Para compilar `main` en una PC Windows sin instalar Git, Python, CMake, Ninja o MinGW de forma permanente:
 
 ```bat
 BUILD-PORTABLE-WINDOWS.bat
@@ -120,7 +120,7 @@ Construye con un solo trabajo simultáneo, ejecuta CTest y comprueba el inicio d
 
 ## 6. GitHub Actions
 
-[LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en push a main y en pull requests hacia main cuando cambian fuentes o archivos de compilación relevantes; también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio privado. Restaura dependencias, compila, ejecuta CTest y comprueba la carga del juego con --help; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
+[LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en push a main y en pull requests hacia main cuando cambian fuentes o archivos de compilación relevantes; también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio. Restaura dependencias, compila, ejecuta CTest y comprueba la carga del juego con --help; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
 
 ## 7. Windows retro (experimental)
 
