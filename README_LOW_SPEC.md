@@ -4,7 +4,7 @@ Guía vigente para v0.13.7. Todos los comandos se ejecutan desde la raíz del re
 
 ## Compilación portable en Windows (sin Git instalado)
 
-1. Descarga el [ZIP de la rama corregida](https://github.com/kbdfh98uv/opticraft-lite/archive/refs/heads/fix/critical-build-docs-backend.zip) desde GitHub. Inicia sesión en GitHub en el navegador si te lo solicita.
+1. Descarga el [ZIP de la rama corregida](https://github.com/kbdfh98uv/opticraft-lite/archive/refs/heads/main.zip) desde GitHub. Inicia sesión en GitHub en el navegador si te lo solicita.
 2. Extrae el ZIP completo en una carpeta.
 3. Abre la carpeta extraída y ejecuta `BUILD-PORTABLE-WINDOWS.bat`. Para usar una unidad externa como espacio temporal, abre CMD desde esa carpeta y ejecuta:
 
@@ -85,7 +85,7 @@ El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BU
 
 ## 4. Arranque y diagnóstico
 
-Objetivo Windows: ejecutables Win32 x86/SSE2 con Direct3D 9. En `gcc32-legacy-release`, D3D9 es el backend predeterminado cuando no hay una preferencia `renderBackend` guardada; puedes exigir D3D9 al iniciar con `--d3d9 --require-d3d9`. Si D3D9 no inicia con ese requisito, el juego termina con un error visible. Al ejecutar el EXE directamente sin ese requisito, puede caer a OpenGL; `--gl` y `--software` permiten elegir esos backends explícitamente. El build conserva OpenGL como alternativa y no es D3D9-only. No se ha certificado la ejecución de esta revisión en Windows ni en todos los controladores. MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos; los perfiles XP/98 se describen en la sección 6. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada. El procesamiento de vértices por software no equivale al rasterizador completo por CPU.
+Objetivo Windows: ejecutables Win32 x86/SSE2 con Direct3D 9. En `gcc32-legacy-release`, D3D9 es el backend predeterminado cuando no hay una preferencia `renderBackend` guardada; puedes exigir D3D9 al iniciar con `--d3d9 --require-d3d9`. Si D3D9 no inicia con ese requisito, el juego termina con un error visible. Al ejecutar el EXE directamente sin ese requisito, puede caer a OpenGL; `--gl` y `--software` permiten elegir esos backends explícitamente. El build conserva OpenGL como alternativa y no es D3D9-only. No se ha certificado la ejecución de esta revisión en Windows ni en todos los controladores. MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos; los perfiles XP/98 se describen en la sección 7. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada. El procesamiento de vértices por software no equivale al rasterizador completo por CPU.
 
 
 En `bin/gcc32-legacy-release/` deben existir `OptiCraft.exe`, `assets.pak` y `proto.pak` (y `newfeatures.pak` si está disponible). Ejecuta `OptiCraft.exe` directamente. Los recursos y mundos existentes se conservan.
@@ -112,11 +112,11 @@ Para colocar **todo el trabajo temporal** en otra unidad (por ejemplo, un pendri
 BUILD-PORTABLE-WINDOWS.bat E:\OCBuild
 ```
 
-Requiere Windows 10/11 de 64 bits, conexión a Internet y al menos 5 GB libres temporalmente en la unidad elegida. Ejecutar desde la carpeta raíz del ZIP completo de la rama `fix/critical-build-docs-backend`; no requiere una carpeta `.git` ni Git instalado en Windows. El script usa el PowerShell incluido en Windows, descarga el archivo autoextraíble oficial de MSYS2 y verifica su SHA-256 con el digest publicado por GitHub antes de ejecutarlo. MSYS2, Git, Python, MinGW32, CMake, Ninja, dependencias, fuentes de trabajo y compilación quedan confinados en una carpeta temporal.
+Requiere Windows 10/11 de 64 bits, conexión a Internet y al menos 5 GB libres temporalmente en la unidad elegida. Ejecutar desde la carpeta raíz del ZIP completo de la rama `main`; no requiere una carpeta `.git` ni Git instalado en Windows. El script usa el PowerShell incluido en Windows, descarga el archivo autoextraíble oficial de MSYS2 y verifica su SHA-256 con el digest publicado por GitHub antes de ejecutarlo. MSYS2, Git, Python, MinGW32, CMake, Ninja, dependencias, fuentes de trabajo y compilación quedan confinados en una carpeta temporal.
 
 Construye con un solo trabajo simultáneo, ejecuta CTest y comprueba el inicio del juego. Al finalizar elimina el entorno temporal y conserva únicamente `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` en el repositorio. Si falla, conserva un log pequeño en la carpeta de trabajo para poder diagnosticarlo. No instala nada en Program Files, no escribe en el registro y no modifica el PATH permanente.
 
-**El ZIP es un paquete de compilación, no una instalación lista para jugar:** incluye los ejecutables y `proto.pak`, pero no contiene `assets.pak` ni otros recursos propietarios. Hace falta disponer de los recursos de una copia legítima del juego para completar la instalación. El helper todavía debe ejecutarse en una PC Windows real antes de considerar certificada esta ruta.
+**El ZIP es un paquete de compilación, no una instalación lista para jugar:** incluye `OptiCraft.exe` y `proto.pak`, pero no contiene `assets.pak` ni otros recursos propietarios. Hace falta disponer de los recursos de una copia legítima del juego para completar la instalación. El helper todavía debe ejecutarse en una PC Windows real antes de considerar certificada esta ruta.
 
 ## 6. GitHub Actions
 

@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--compiler', default='g++', help='Native MinGW32 compiler executable')
     parser.add_argument('--runtime-dir', type=pathlib.Path, default=ROOT / 'bin/gcc32-legacy-release')
-    parser.add_argument('--require-runtime', action='store_true', help='Also require the game and assets.pak')
+    parser.add_argument('--require-runtime', action='store_true', help='Also require OptiCraft.exe, assets.pak and proto.pak')
     args = parser.parse_args()
     missing = [f'external/{name}/{file}' for name, files in DEPENDENCIES.items() for file in files if not (ROOT / 'external' / name / file).is_file()]
     tools = {name: shutil.which(name) for name in ('cmake', 'ninja', args.compiler)}

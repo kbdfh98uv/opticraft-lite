@@ -4,16 +4,18 @@ Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orient
 
 **Estado: v0.13.7 en desarrollo.** La compilación y las pruebas automatizadas deben verificarse antes de considerar certificada una versión; la ejecución en hardware real también requiere validación.
 
-## Perfiles gráficos y memoria
+## Presupuestos gráficos D3D9
 
-| Perfil | Secciones gráficas | Animaciones | Caché de geometría |
-|---|---:|---|---:|
-| Equilibrado | 405 | Sí | 12 MiB |
-| Ligero | 245 | Sí | 6 MiB |
-| Muy ligero | 125 | No | 3 MiB |
-| Ultra ligero | 125 | No | 1 MiB |
+El motor permite seleccionar cuatro niveles de memoria con la variable de entorno `OPTICRAFT_D3D9_PROFILE` (valores `0` a `3`). Cada nivel ajusta los buffers y la caché de geometría. Los niveles 2 y 3 también limitan el área interna de renderizado a 640×360 y 480×272, respectivamente; no cambian el tamaño de la ventana. Sin la variable, se conserva el tamaño nativo y se usa el presupuesto predeterminado.
 
-Los presupuestos forman parte de las optimizaciones del renderer. La distancia de visión puede ajustarse independientemente entre 32, 48 y 64 bloques. Greedy meshing e interfaz nativa son opciones experimentales; no garantizan más FPS en todas las GPU. El modo Legacy también modifica aspectos de la simulación y la generación local: usa copias de los mundos al probar.
+| Nivel | Buffer dinámico | Caché | Lote máx. | Entradas de caché |
+|---:|---:|---:|---:|---:|
+| 0 | 512 KiB | 12 MiB | 3 MiB | 12 |
+| 1 | 256 KiB | 6 MiB | 2 MiB | 8 |
+| 2 | 128 KiB | 3 MiB | 1 MiB | 6 |
+| 3 | 128 KiB | 1 MiB | 512 KiB | 4 |
+
+Greedy meshing y el renderizado de interfaz nativa son opciones experimentales independientes; no garantizan más FPS en todas las GPU. El modo Legacy también modifica aspectos de la simulación y la generación local: usa copias de los mundos al probar.
 
 ## Renderizador en PC
 

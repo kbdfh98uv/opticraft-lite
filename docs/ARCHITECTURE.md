@@ -10,18 +10,18 @@
 - `scripts/`: dependencias, empaquetado, protocolos, telemetría y pruebas Python.
 - `src/ps2/`, `src/wii/`, `src/3ds/` y toolchains: código heredado útil como referencia de optimización y para sistemas compartidos. No se ha retirado.
 
-## Perfiles gráficos y memoria
+## Presupuestos gráficos D3D9
 
-Los cuatro renglones de la tabla son presupuestos gráficos del renderer Legacy. Los valores 0–3 de `OPTICRAFT_D3D9_PROFILE` identifican los cuatro niveles de optimización; no implican una interfaz de configuración independiente.
+El motor lee `OPTICRAFT_D3D9_PROFILE` como un único dígito de `0` a `3`. Los niveles 0 y 1 conservan la resolución interna solicitada; el nivel 2 limita el área de renderizado a 640×360 y el nivel 3 a 480×272, sin cambiar el tamaño de la ventana. Si la variable no está definida o no contiene un valor válido, se usa el presupuesto predeterminado y la resolución nativa.
 
 ## Render y memoria
 
-| Perfil manual | VB dinámico inicial | Caché de geometría (payload) | Lote máx. | Entradas |
-|---|---:|---:|---:|---:|
-| Equilibrado | 512 KiB | 12 MiB | 3 MiB | 12 |
-| Ligero | 256 KiB | 6 MiB | 2 MiB | 8 |
-| Muy ligero | 128 KiB | 3 MiB | 1 MiB | 6 |
-| Ultra ligero | 128 KiB | 1 MiB | 512 KiB | 4 |
+| Nivel D3D9 | VB dinámico inicial | Caché de geometría (payload) | Lote máx. | Entradas |
+|---:|---:|---:|---:|---:|
+| 0 | 512 KiB | 12 MiB | 3 MiB | 12 |
+| 1 | 256 KiB | 6 MiB | 2 MiB | 8 |
+| 2 | 128 KiB | 3 MiB | 1 MiB | 6 |
+| 3 | 128 KiB | 1 MiB | 512 KiB | 4 |
 
 - El VB puede crecer para un dibujo individual. Ring alineado por stride con NOOVERWRITE y DISCARD al iniciar, envolver o si el driver rechaza NOOVERWRITE. Offset de vértice correcto, límites MaxPrimitiveCount/MaxVertexIndex, liberación y reset seguro. La caché agrupada invalida display lists reconstruidas y desaloja antes de reservar. Los presupuestos no incluyen copias de driver ni RSS.
 - Conversión directa de mallas retenidas y dinámicas al VB bloqueado, sin vector intermedio; se omiten normales innecesarias. Una malla de 10.000 vértices de 32 bytes evita un payload intermedio de 320.000 bytes.
