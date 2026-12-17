@@ -130,7 +130,8 @@
         "ALSOFT_ENABLE_MODULES": "OFF",
         "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
         "CMAKE_CXX_MODULE_STD": "OFF",
-        "MC_LOG_LEVEL": "0"
+        "MC_LOG_LEVEL": "0",
+        "GLFW_BUILD_WAYLAND": "OFF"
       }
     }
   ],
