@@ -128,7 +128,7 @@ cd "/home/user/OptiCraftHeritage-105.0"
 tools/dreamcast/run_headless.sh "$KOS_BASE/examples/dreamcast/hello/hello.elf" 20
 ```
 
-El script debe mostrar `Hello world!` en el log serial y guardar una captura. Si no aparece, el problema es SCIF/serial, no el juego.
+El script debe mostrar `Hello world!` en el log serial y guardar una captura. Si no aparece, revisa primero SCIF/serial.
 
 ---
 
