@@ -110,3 +110,8 @@ Capturas del usuario confirman que reparar assets.pak recuperó skins y botones;
 ### 0.13.2 — comprobaciones locales
 
 CI v0.13.0 Windows y portable aprobadas (runs 49591679980 y 49591680384). Las de v0.13.1 terminaron en cuatro segundos, sin pasos disponibles y con error 404 al consultar logs; no hay diagnóstico del servicio ni compilación Windows certificada de esa revisión. Se reconstruyeron localmente los blobs del backend de texturas v0.13.1 y sus pruebas con SHA idénticos a GitHub; su mock pasó Release y ASan/UBSan. v0.13.2 añade sincronización de etapas, inyección de fallos y reintentos, y una prueba de proyección de 49 tamaños (perspectiva bit a bit igual y desplazamiento de -0,5 píxel por eje en ortográfica). Texturas y proyección pasan ambos modos; contexto D3D9 mock pasa Release. Las rutas de integración Win32 y el resultado visual aún no están certificados. No se modifican los paquetes de recursos.
+
+
+### Compilación portable local v0.13.7
+
+Se incorporó un helper PowerShell/BAT que descarga el archivo autoextraíble de MSYS2, comprueba el digest SHA-256 anunciado por GitHub, instala el toolchain en un directorio temporal, exporta el commit limpio de la rama del PR, restaura las dependencias fijadas, compila con MinGW32 usando un solo trabajo y ejecuta CTest y verificaciones de inicio antes de empaquetar. La implementación se revisó estáticamente en esta sesión, pero **no se ejecutó en Windows**; no se afirma que el build haya pasado ni que exista un nuevo EXE validado. El paquete previsto es deliberadamente sin assets.
