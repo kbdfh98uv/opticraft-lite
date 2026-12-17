@@ -68,7 +68,7 @@ try {
     Write-Host "Only the final ZIP will be kept in the repository."
     Write-Host ""
 
-    Write-Host "[1/6] Reading the official MSYS2 archive metadata..."
+    Write-Host "[1/5] Reading the official MSYS2 archive metadata..."
     $releaseUri = "https://api.github.com/repos/msys2/msys2-installer/releases/tags/nightly-x86_64"
     $headers = @{
         "User-Agent" = "OptiCraft-Lite-Portable-Builder"
@@ -91,7 +91,7 @@ try {
     }
     Write-Host "MSYS2 archive SHA-256 verified."
 
-    Write-Host "[2/6] Extracting MSYS2 inside the temporary workspace..."
+    Write-Host "[2/5] Extracting MSYS2 inside the temporary workspace..."
     $extractParent = Join-Path $RunRoot "extract"
     New-Item -ItemType Directory -Path $extractParent | Out-Null
     & $archivePath -y ("-o" + $extractParent)
@@ -104,7 +104,7 @@ try {
         throw "MSYS2 extraction completed without the expected msys2_shell.cmd."
     }
 
-    Write-Host "[3/6] Updating the temporary toolchain..."
+    Write-Host "[3/5] Updating the temporary toolchain..."
     Invoke-MsysCommand -Shell $msysShell -Command "pacman -Syu --noconfirm"
 
     $stageRoot = Join-Path $RunRoot "source"
@@ -128,7 +128,7 @@ WIN_TMP="$(cygpath -w "$RUN/msys-tmp")"
 export TEMP="$WIN_TMP"
 export TMP="$WIN_TMP"
 
-echo "[4/6] Installing the compiler and build tools in the temporary MSYS2 root..."
+echo "[4/5] Installing the compiler and build tools in the temporary MSYS2 root..."
 pacman -Syu --noconfirm
 pacman -S --needed --noconfirm git python mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja
 
@@ -143,7 +143,7 @@ case "$TARGET" in
   *) echo "ERROR: the installed compiler is not Windows x86 MinGW." >&2; exit 20 ;;
 esac
 
-echo "[5/6] Checking the checkout and staging only committed source files..."
+echo "[4/5] Checking the checkout and staging only committed source files..."
 BRANCH="$(git -C "$PROJECT" branch --show-current)"
 if [ "$BRANCH" != "$OC_EXPECTED_BRANCH" ]; then
   echo "ERROR: expected branch '$OC_EXPECTED_BRANCH', got '$BRANCH'." >&2
@@ -191,7 +191,7 @@ echo "PORTABLE_BUILD_OK"
         throw "Could not convert the temporary build script path for MSYS2."
     }
 
-    Write-Host "[4/6] Compiling from an isolated copy of the committed branch..."
+    Write-Host "[4/5] Compiling from an isolated copy of the committed branch..."
     $command = 'bash "' + $runnerPosix + '"'
     Invoke-MsysCommand -Shell $msysShell -Command $command
 
@@ -200,7 +200,7 @@ echo "PORTABLE_BUILD_OK"
         throw "The build completed without producing the expected ZIP."
     }
 
-    Write-Host "[6/6] Copying the verified package into dist..."
+    Write-Host "[5/5] Copying the verified package into dist..."
     $destinationDir = Join-Path $ProjectRoot "dist"
     New-Item -ItemType Directory -Force -Path $destinationDir | Out-Null
     $destination = Join-Path $destinationDir "OptiCraft-LowSpec-windows-x86-no-assets.zip"
