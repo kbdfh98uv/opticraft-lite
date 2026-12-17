@@ -34,9 +34,12 @@ if [ "$DODATA" = "1" ]; then
     fi
     SDDATA="bin/wii/sd/apps/OptiCraft/data"
     echo "Staging assets into $SDDATA ..."
-    mkdir -p "$SDDATA"
-    cp -r "data/assets" "$SDDATA/assets"
-    if [ -d "data/resources" ]; then cp -r "data/resources" "$SDDATA/resources"; fi
+    mkdir -p "$SDDATA/assets"
+    cp -r "data/assets/." "$SDDATA/assets/"
+    if [ -d "data/resources" ]; then
+        mkdir -p "$SDDATA/resources"
+        cp -r "data/resources/." "$SDDATA/resources/"
+    fi
     echo
     echo "Done. Point Dolphin's SD Sync Folder at:"
     echo "    $PWD/bin/wii/sd"
