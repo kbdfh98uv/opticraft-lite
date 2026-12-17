@@ -33,6 +33,20 @@ Ambas están desactivadas inicialmente en el launcher; comparar por separado y j
 - **Greedy meshing** (`OPTICRAFT_D3D9_GREEDY=1`): une caras coplanares opacas compactas con iguales textura, orientación UV, color y luz. Hasta cuatro materiales por sección, mínimo 16 caras de ahorro por material, tiles repetibles individuales de 16×16 (hasta 256; 256 KiB de píxeles ARGB8888 más overhead). Puede reducir 256 caras uniformes a una, pero cambios de textura y pérdida de detalle de atlas HD pueden perjudicar el resultado. Mantiene caras no elegibles y fallback si falla captura/preparación; actualización de tile rechazada puede mostrar datos anteriores hasta reintento. v0.8 descarta materiales sin ahorro suficiente antes de ordenar y restringe el barrido a su caja de caras.
 - **GUI nativa** (`OPTICRAFT_D3D9_NATIVE_GUI=1`): target 3D reducido y escalado al backbuffer nativo antes de HUD; no para anaglifo/pantalla dividida. Reutiliza superficies y las libera al reset. Si falla target/blit, desactiva la ruta durante esa sesión y puede volver a resolución nativa. Usa VRAM adicional. Sin esta opción, PS2/PSP limitan todo el framebuffer a 640×360 / 480×272 preservando proporción (por ejemplo 480×270 en 1080p); mapea cursor al tamaño efectivo, evita Reset redundante y 1×1 al minimizar.
 
+## Selección del renderer PC
+
+La selección respeta esta prioridad: argumentos de línea de comandos, preferencia
+`renderBackend` de `.minecraft/options.txt`, y finalmente el backend predeterminado
+del build. En Windows x86 Legacy, el predeterminado es Direct3D 9; en builds PC
+sin soporte D3D9 es OpenGL. El launcher Win32 de Lite pasa
+`--d3d9 --require-d3d9`, por lo que no acepta un fallback silencioso.
+Al iniciar el EXE directamente sin `--require-d3d9`, un fallo de inicialización
+D3D9 puede continuar con OpenGL. `--gl` y `--software` fuerzan los otros
+backends. El rasterizador por CPU solo se activa por selección explícita.
+
+El build conserva GLFW y el backend OpenGL alternativo aunque D3D9 sea el
+predeterminado del perfil Legacy: no es una distribución D3D9-only.
+
 ## Launcher y red
 
 Launcher nativo, sin descarga de juego ni contraseñas; oculta su ventana mientras corre el juego. `OPTICRAFT_D3D9_PROFILE=0..3` fija presupuestos; `--require-d3d9` impide fallback silencioso a OpenGL. `--window-size WxH` fija tamaño inicial, no necesariamente framebuffer exacto. Los cuatro perfiles desactivan AA, luces dinámicas y texturas conectadas; limitan efectos, partículas y animaciones según perfil.
