@@ -33,14 +33,17 @@ ESPANOL
    La carpeta apps debe quedar directamente en la raiz. No la
    metas dentro de otra carpeta.
 
-2) La estructura minima debe quedar asi:
+2) El paquete debe contener el ejecutable y meta.xml, y al menos
+   una de estas fuentes de recursos:
 
    apps/
      OptiCraft/
        boot.dol        (o boot.elf, segun el paquete)
-       assets.pak
-       data/
        meta.xml
+       assets.pak      (si usas recursos empaquetados)
+       data/
+         assets/       (si usas recursos sueltos; debe incluir font.txt)
+         resources/    (recursos de audio sueltos, si corresponden)
        .minecraft/
          skins/
          texturepacks/
@@ -48,12 +51,22 @@ ESPANOL
 3) Inserta la SD o el USB en la Wii, abre Homebrew Channel y
    ejecuta OptiCraft.
 
-4) No renombres assets.pak ni la carpeta data. El juego lee los
-   recursos desde ahi.
+4) No renombres assets.pak ni la carpeta data. El runtime busca
+   primero cada recurso en assets.pak y, si no esta alli, intenta
+   abrirlo como archivo suelto en data/. El archivo assets.pak debe
+   ser un MCPK legible; no necesita ser identico byte a byte al
+   paquete original.
+
+El build de CMake no genera ni copia assets.pak. Para instalar los
+recursos sueltos, deben existir data/assets y data/resources en el
+checkout y hay que ejecutar:
+   cmake --build build/wii-release --target wii-data
+Ese target no se ejecuta durante el build normal.
 
 Si actualizas una version anterior, conserva la carpeta
 .minecraft. Ahi estan tus mundos, opciones, skins y packs. Reemplaza
-boot.dol, assets.pak y data/ por los de la version nueva.
+boot.dol y la fuente de recursos que use tu instalacion: assets.pak
+o los directorios correspondientes dentro de data/.
 
 3. DOLPHIN
 ------------------------------------------------------------
@@ -123,7 +136,9 @@ Ruta en USB:
   apps/OptiCraft.
 - No aparecen texturas o skins: confirma la ruta .minecraft y que
   los archivos tengan la extension correcta.
-- No borres ni edites assets.pak. Debe quedar identico al original.
+- Si usas assets.pak, no lo renombres ni lo borres. Debe ser un
+  archivo MCPK legible por el runtime. Los recursos que no esten
+  dentro del paquete pueden estar sueltos en data/.
 
 CREDITOS
 ------------------------------------------------------------
@@ -153,14 +168,17 @@ ENGLISH
    The apps folder must be directly in the root. Do not place it
    inside another folder.
 
-2) The minimum layout must be:
+2) The package must contain the executable and meta.xml, plus at
+   least one of these resource sources:
 
    apps/
      OptiCraft/
        boot.dol        (or boot.elf, depending on the package)
-       assets.pak
-       data/
        meta.xml
+       assets.pak      (when using packed resources)
+       data/
+         assets/       (when using loose files; must include font.txt)
+         resources/    (loose audio resources, when applicable)
        .minecraft/
          skins/
          texturepacks/
@@ -168,12 +186,22 @@ ENGLISH
 3) Insert the SD card or USB drive, open Homebrew Channel and
    launch OptiCraft.
 
-4) Do not rename assets.pak or the data folder. The game reads its
-   resources from there.
+4) Do not rename assets.pak or the data folder. The runtime checks
+   assets.pak first for each resource and then looks for a loose file
+   under data/ when that entry is missing. assets.pak must be a
+   readable MCPK archive; it does not have to be byte-identical to
+   the original package.
+
+The CMake build does not generate or copy assets.pak. To stage loose
+resources, data/assets and data/resources must exist in the checkout.
+Run:
+   cmake --build build/wii-release --target wii-data
+This target is not part of the normal build.
 
 When updating from an older version, keep the .minecraft folder.
-It holds your worlds, options, skins and packs. Replace boot.dol,
-assets.pak and data/ with the new version.
+It holds your worlds, options, skins and packs. Replace boot.dol
+and the resource source used by your installation: assets.pak or
+the corresponding directories under data/.
 
 3. DOLPHIN
 ------------------------------------------------------------
@@ -242,8 +270,9 @@ USB path:
   apps/OptiCraft.
 - Textures or skins are missing: check the .minecraft path and the
   file extensions.
-- Do not delete or edit assets.pak. It must remain identical to the
-  original.
+- If you use assets.pak, do not rename or delete it. It must be a
+  readable MCPK archive. Resources missing from the package can be
+  supplied as loose files under data/.
 
 CREDITS
 ------------------------------------------------------------
