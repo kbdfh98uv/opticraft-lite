@@ -30,7 +30,7 @@ La persistencia se valida en emulador sobre un **ramdisk**. En hardware, el guar
 
 ## 1. Decisiones cerradas
 
-No hay decisiones abiertas en estas áreas:
+Las decisiones para el diseño inicial son:
 
 | Tema | Decisión |
 |---|---|
@@ -59,7 +59,7 @@ No hay decisiones abiertas en estas áreas:
 
 PowerVR2 no es una GPU de shaders ni una implementación completa de OpenGL. La API de KOS (`pvr_*`) entrega listas opacas/translúcidas al Tile Accelerator, con vertex submission por store queues. Usar una capa GL encima agrega copias y state changes que en Dreamcast se pagan caro. El backend correcto es PVR nativo, igual que PS2 usa GS/VU y Wii usa GX.
 
-### Por qué el renderer es el riesgo principal, no el juego
+### El renderer concentra el riesgo técnico
 
 El motor ya está abstraído por `RenderAPI.h` y `RenderTerrainAPI.h`. Lo que hay que escribir es el backend PVR: transformación SH-4, submission, texturas, listas y pacing. El juego, el mundo, el guardado y la GUI ya existen y se compilan.
 
@@ -322,7 +322,7 @@ Esto reemplaza el `v16/t16` de DS: en PVR no hay ganancia en empaquetar a 16 bit
 
 ## 5. Matriz de optimizaciones DS/NTR aplicadas a Dreamcast
 
-Esta es la decisión técnica central: **no se copia el archivo de tuning NTR**. Se porta el método y las técnicas que siguen teniendo sentido en PVR2.
+El port adapta las técnicas de tuning de DS/NTR que siguen teniendo sentido en PVR2; no copia el archivo de tuning NTR.
 
 | # | Técnica del perfil DS/NTR | ¿Ya en 105.0? | Decisión para Dreamcast | Implementación concreta |
 |---|---|---|---|---|
@@ -351,7 +351,7 @@ Esta es la decisión técnica central: **no se copia el archivo de tuning NTR**.
 | 23 | Mipmaps | No | **Añadir (ventaja DC)** | Terreno y GUI |
 | 24 | Fog de hardware | No | **Añadir (ventaja DC)** | Oculta el borde de 48 bloques |
 
-### Lo que se toma del DS aunque 105.0 ya tenga PS2
+### Técnicas de DS que se adaptan a Dreamcast
 
 - **La disciplina de presupuestar todo**: nada de "generar un chunk entero en un frame".
 - **El principio de que la geometría invisible no se construye**: culling antes de malla, no después.
@@ -571,7 +571,7 @@ Se aplican en este orden, una por vez, midiendo después de cada cambio:
 4. Compilar un `main_dreamcast.cpp` mínimo que imprima `DC_BOOT_OK`.
 5. Recién entonces empezar el backend PVR.
 
-El primer hito visible no es "Minecraft en Dreamcast": es **un ELF que arranca, imprime por serial y deja una captura**. A partir de ahí, cada fase agrega una capa y tiene un gate que se puede ejecutar solo.
+El primer hito es un ELF que arranca, imprime por serial y guarda una captura. Cada fase agrega una capa y termina con un gate que puede ejecutarse por separado.
 
 ---
 
