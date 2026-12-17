@@ -24,12 +24,31 @@ void saveUserProfiles() {
     } catch(...) {}
     try { std::ofstream out(root()/L"launcher-user-index.txt",std::ios::trunc); out<<selectedUser<<"\n"; } catch(...) {}
 }
+void configureComboDropDown(HWND combo,int maxVisible) {
+    if(!combo) return;
+    const int count=static_cast<int>(SendMessageW(combo,CB_GETCOUNT,0,0));
+    if(count<=0) return;
+    const int visible=std::max(1,std::min(count,maxVisible));
+    // CB_SETMINVISIBLE requests enough rows for the list. Actual row height
+    // is supplied to the owner-drawn combo through WM_MEASUREITEM.
+    SendMessageW(combo,CB_SETMINVISIBLE,static_cast<WPARAM>(visible),0);
+}
+bool validMinecraftUsername(const std::wstring& name) {
+    if(name.size()<3 || name.size()>16) return false;
+    for(const wchar_t ch:name) {
+        const bool letter=(ch>=L'a'&&ch<=L'z')||(ch>=L'A'&&ch<=L'Z');
+        const bool digit=ch>=L'0'&&ch<=L'9';
+        if(!letter&&!digit&&ch!=L'_') return false;
+    }
+    return true;
+}
 void updateUserSelector() {
     if(!userSelector) return;
     SendMessageW(userSelector,CB_RESETCONTENT,0,0);
     for(const auto& name:userProfiles) SendMessageW(userSelector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(name.c_str()));
     if(selectedUser<0 || selectedUser>=static_cast<int>(userProfiles.size())) selectedUser=0;
     SendMessageW(userSelector,CB_SETCURSEL,selectedUser,0);
+    configureComboDropDown(userSelector,8);
     if(deleteUserButton) EnableWindow(deleteUserButton,userProfiles.size()>1);
 }
 void loadSelectedUserIndex() {
@@ -105,7 +124,7 @@ HWND control(HWND parent,const wchar_t* cls,const wchar_t* text,DWORD style,int 
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
     if(c) {
         SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(normalFont),TRUE);
-        if(lstrcmpW(cls,L"COMBOBOX")==0) SetWindowTheme(c,L"",L"");
+        if(lstrcmpW(cls,L"COMBOBOX")==0) skinComboControl(c);
     }
     return c;
 }
@@ -153,12 +172,23 @@ void launch(HWND hwnd) {
         if(captureChecked&&fs::exists(dir/L"low-spec-perf.csv")) {
             if(MessageBoxW(hwnd,L"Ya existe low-spec-perf.csv. La nueva captura lo reemplazará. ¿Continuar?",L"OptiCraft",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES) return;
         }
+        if(selectedUser<0 || selectedUser>=static_cast<int>(userProfiles.size())) {
+            error(hwnd,L"Selecciona un perfil de usuario antes de jugar."); return;
+        }
+        const std::wstring& selectedUsername=userProfiles[static_cast<std::size_t>(selectedUser)];
+        if(!validMinecraftUsername(selectedUsername)) {
+            error(hwnd,L"El nombre elegido no es válido para Minecraft. Usa entre 3 y 16 caracteres: letras, números o guion bajo (_).");
+            return;
+        }
         const int active=selection();
         const auto p=lowSpec::effectiveWindow(lowSpec::effectiveProfile(lowSpec::profiles[active],selectedDistance()),selectedWindow());
         const lowSpec::Preferences prefs{selectedProfileSetting(),nativeGuiChecked,greedyChecked,captureChecked,performanceChecked,selectedDistance(),selectedWindow()};
         savePreferences(dir,prefs);
         applyOptions(dir/L".minecraft",p,prefs.performance);
-        std::wstring cmd=L"\""+exe.wstring()+L"\" --d3d9 --require-d3d9 --window-size "+std::to_wstring(p.width)+L"x"+std::to_wstring(p.height);
+        // Main.cpp recognizes --username and uses it instead of username.txt.
+        // Local launcher profiles therefore select the actual offline player name.
+        std::wstring cmd=L"\""+exe.wstring()+L"\" --d3d9 --require-d3d9 --window-size "+
+            std::to_wstring(p.width)+L"x"+std::to_wstring(p.height)+L" --username "+selectedUsername;
         if(!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_PROFILE",std::to_wstring(active).c_str())) throw std::runtime_error("No se pudo aplicar el perfil D3D9.");
         if(!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_NATIVE_GUI",active>=2&&nativeGuiChecked?L"1":L"0")) throw std::runtime_error("No se pudo aplicar la GUI nativa.");
         if(!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_GREEDY",active>=2&&greedyChecked?L"1":L"0")) throw std::runtime_error("No se pudo aplicar greedy meshing.");
@@ -178,13 +208,14 @@ void launch(HWND hwnd) {
 void addNewUser(HWND hwnd) {
     if(!addUserEdit) return;
     const int length=GetWindowTextLengthW(addUserEdit);
-    if(length<=0||length>32) { error(hwnd,L"Escribe un nombre de entre 1 y 32 caracteres."); SetFocus(addUserEdit); return; }
+    if(length<=0||length>16) { error(hwnd,L"El nombre debe tener entre 3 y 16 caracteres."); SetFocus(addUserEdit); return; }
     std::wstring name(static_cast<std::size_t>(length)+1,L'\0');
     GetWindowTextW(addUserEdit,name.data(),length+1); name.resize(static_cast<std::size_t>(length));
     while(!name.empty()&&iswspace(name.front())) name.erase(name.begin());
     while(!name.empty()&&iswspace(name.back())) name.pop_back();
-    if(name.empty()||name.find_first_of(L"\\/:*?\"<>|")!=std::wstring::npos) {
-        error(hwnd,L"El nombre está vacío o contiene caracteres no permitidos."); SetFocus(addUserEdit); return;
+    if(!validMinecraftUsername(name)) {
+        error(hwnd,L"Usa un nombre de Minecraft de 3 a 16 caracteres: solo letras A-Z, números y guion bajo (_).");
+        SetFocus(addUserEdit); return;
     }
     for(const auto& existing:userProfiles) {
         const bool sameLength=existing.size()==name.size();

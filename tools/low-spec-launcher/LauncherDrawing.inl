@@ -20,7 +20,7 @@ void drawLauncherSurface(HDC dc,HWND hwnd) {
     line(dc,0,bodyTop,w,bodyTop,RGB(48,57,82));
     line(dc,0,footer,w,footer,RGB(47,55,82));
 
-    drawGrassBlock(dc,28,17,54);
+    drawPng(dc,grassIconBitmap,28,17,54,54);
     RECT titleRect{100,15,520,70};
     drawText(dc,L"OptiCraft",titleRect,pixelFont,TEXT,DT_LEFT|DT_VCENTER|DT_SINGLELINE);
 #if defined(PC_RETRO_XP_PROBE)
@@ -104,7 +104,7 @@ void drawOwnerCombo(const DRAWITEMSTRUCT& item) {
             SendMessageW(item.hwndItem,CB_GETLBTEXT,index,reinterpret_cast<LPARAM>(text.data()));
             RECT label=r;
             if(GetDlgCtrlID(item.hwndItem)==ID_USER_SELECTOR) {
-                drawGrassBlock(item.hDC,r.left+23,r.top+9,42); label.left+=86;
+                drawPng(item.hDC,grassIconBitmap,r.left+23,r.top+9,42,42); label.left+=86;
             } else label.left+=16;
             label.right-=38;
             drawText(item.hDC,text.data(),label,buttonFont,TEXT,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
@@ -156,9 +156,8 @@ void drawOwnerButton(const DRAWITEMSTRUCT& item) {
     }
     if(id==ID_DELETE_USER) {
         const int cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
-        line(item.hDC,cx-12,cy-12,cx+12,cy-12,TEXT,2); line(item.hDC,cx-7,cy-17,cx+7,cy-17,TEXT,2);
-        HPEN tp=CreatePen(PS_SOLID,2,TEXT); HGDIOBJ op=SelectObject(item.hDC,tp); HGDIOBJ ob=SelectObject(item.hDC,GetStockObject(HOLLOW_BRUSH)); Rectangle(item.hDC,cx-9,cy-10,cx+9,cy+15); SelectObject(item.hDC,ob); SelectObject(item.hDC,op); DeleteObject(tp);
-        line(item.hDC,cx-3,cy-5,cx-3,cy+9,TEXT,1); line(item.hDC,cx+3,cy-5,cx+3,cy+9,TEXT,1); return;
+        drawPng(item.hDC,trashIconBitmap,cx-15,cy-16,30,32);
+        return;
     }
     if(id==ID_PLAY) {
         POINT triangle[]={
@@ -170,8 +169,18 @@ void drawOwnerButton(const DRAWITEMSTRUCT& item) {
         RECT label=r; label.left=(r.left+r.right)/2-60; drawText(item.hDC,L"Jugar",label,titleFont,ink,DT_LEFT|DT_VCENTER|DT_SINGLELINE); return;
     }
     if(id==ID_SECONDARY) {
-        const int len=GetWindowTextLengthW(item.hwndItem); std::vector<wchar_t> text(static_cast<std::size_t>(len)+1); GetWindowTextW(item.hwndItem,text.data(),len+1);
-        drawText(item.hDC,text.data(),r,buttonFont,ink,DT_CENTER|DT_VCENTER|DT_SINGLELINE); return;
+        const int len=GetWindowTextLengthW(item.hwndItem);
+        std::vector<wchar_t> text(static_cast<std::size_t>(len)+1);
+        GetWindowTextW(item.hwndItem,text.data(),len+1);
+        RECT label=r;
+        if(len>=8 && text[0]==L'O') {
+            const int cy=(r.top+r.bottom)/2;
+            drawPng(item.hDC,settingsIconBitmap,r.left+54,cy-13,26,26);
+            label.left+=88;
+        }
+        drawText(item.hDC,text.data(),label,buttonFont,ink,
+            label.left==r.left?DT_CENTER|DT_VCENTER|DT_SINGLELINE:DT_LEFT|DT_VCENTER|DT_SINGLELINE);
+        return;
     }
     if(id==ID_FOLDER) {
         drawText(item.hDC,L"Abrir carpeta",r,buttonFont,ink,DT_CENTER|DT_VCENTER|DT_SINGLELINE); return;

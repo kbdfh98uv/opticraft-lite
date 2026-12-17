@@ -60,7 +60,7 @@ void showPage(HWND hwnd,Page page) {
     for(HWND h:{addUserEdit,addUserSave,addUserCancel}) showControl(h,home&&addingUser);
     for(HWND h:{settingsHeading,graphicsLabel,graphicsSelector,summary,hardwareAdvice,nativeGui,greedy,capture,performance,displayHeading,distanceLabel,distanceSelector,windowLabel,windowSelector}) showControl(h,settings);
     showControl(aboutText,about); showControl(folderButton,about);
-    if(secondaryButton) SetWindowTextW(secondaryButton,home?L"⚙   Opciones":L"⌂   Inicio");
+    if(secondaryButton) SetWindowTextW(secondaryButton,home?L"Opciones":L"Inicio");
     SetWindowTextW(play,L"▶   Jugar");
     if(homeTab) InvalidateRect(homeTab,nullptr,TRUE);
     if(settingsTab) InvalidateRect(settingsTab,nullptr,TRUE);

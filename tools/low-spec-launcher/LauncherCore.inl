@@ -19,6 +19,7 @@
 #include "Profiles.h"
 #include "HardwareAdvice.h"
 #include "LauncherResources.h"
+#include "LauncherIcons.inl"
 
 namespace fs = std::filesystem;
 namespace {
@@ -40,6 +41,12 @@ HFONT normalFont=nullptr, titleFont=nullptr, sectionFont=nullptr, buttonFont=nul
 HBRUSH backgroundBrush=nullptr, panelBrush=nullptr;
 Gdiplus::Bitmap* backgroundBitmap=nullptr;
 IStream* backgroundStream=nullptr;
+Gdiplus::Bitmap* settingsIconBitmap=nullptr;
+Gdiplus::Bitmap* trashIconBitmap=nullptr;
+Gdiplus::Bitmap* grassIconBitmap=nullptr;
+IStream* settingsIconStream=nullptr;
+IStream* trashIconStream=nullptr;
+IStream* grassIconStream=nullptr;
 ULONG_PTR gdiplusToken=0;
 Page currentPage=Page::Home;
 std::vector<std::wstring> userProfiles;
@@ -116,6 +123,88 @@ void line(HDC dc,int x1,int y1,int x2,int y2,COLORREF color,int width=1) {
     MoveToEx(dc,x1,y1,nullptr); LineTo(dc,x2,y2);
     SelectObject(dc,old); DeleteObject(pen);
 }
+void drawPng(HDC dc,Gdiplus::Bitmap* bitmap,int x,int y,int width,int height) {
+    if(!bitmap) return;
+    Gdiplus::Graphics graphics(dc);
+    graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+    graphics.SetCompositingMode(Gdiplus::CompositingModeSourceOver);
+    graphics.DrawImage(bitmap,x,y,width,height);
+}
+std::vector<unsigned char> decodeBase64Png(const char* encoded) {
+    static constexpr char alphabet[]="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    std::vector<unsigned char> bytes;
+    std::uint32_t accumulator=0;
+    int bits=0;
+    for(const char* p=encoded; p&&*p; ++p) {
+        if(*p=='=') break;
+        const char* digit=std::strchr(alphabet,*p);
+        if(!digit) continue;
+        accumulator=(accumulator<<6)|static_cast<std::uint32_t>(digit-alphabet);
+        bits+=6;
+        if(bits>=8) {
+            bits-=8;
+            bytes.push_back(static_cast<unsigned char>((accumulator>>bits)&0xffu));
+        }
+    }
+    return bytes;
+}
+bool loadEmbeddedPng(const char* encoded,Gdiplus::Bitmap*& bitmap,IStream*& stream) {
+    const auto bytes=decodeBase64Png(encoded);
+    if(bytes.empty()) return false;
+    HGLOBAL memory=GlobalAlloc(GMEM_MOVEABLE,bytes.size());
+    if(!memory) return false;
+    void* target=GlobalLock(memory);
+    if(!target) { GlobalFree(memory); return false; }
+    std::memcpy(target,bytes.data(),bytes.size());
+    GlobalUnlock(memory);
+    if(CreateStreamOnHGlobal(memory,TRUE,&stream)!=S_OK) {
+        GlobalFree(memory); stream=nullptr; return false;
+    }
+    bitmap=Gdiplus::Bitmap::FromStream(stream,FALSE);
+    if(!bitmap || bitmap->GetLastStatus()!=Gdiplus::Ok) {
+        if(bitmap) { delete bitmap; bitmap=nullptr; }
+        stream->Release(); stream=nullptr;
+        return false;
+    }
+    return true;
+}
+void loadLauncherIcons() {
+    if(!gdiplusToken) return;
+    loadEmbeddedPng(kSettingsIconBase64,settingsIconBitmap,settingsIconStream);
+    loadEmbeddedPng(kTrashIconBase64,trashIconBitmap,trashIconStream);
+    loadEmbeddedPng(kGrassIconBase64,grassIconBitmap,grassIconStream);
+}
+constexpr wchar_t kComboOriginalProcProperty[]=L"OptiCraft.Combo.OriginalProc";
+LRESULT CALLBACK comboControlProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
+    const auto original=reinterpret_cast<WNDPROC>(GetPropW(hwnd,kComboOriginalProcProperty));
+    if(!original) return DefWindowProcW(hwnd,msg,wp,lp);
+    const LRESULT result=CallWindowProcW(original,hwnd,msg,wp,lp);
+    if(msg==WM_PAINT) {
+        HDC dc=GetDC(hwnd);
+        if(dc) {
+            RECT client{}; GetClientRect(hwnd,&client);
+            const int buttonWidth=std::max(16,GetSystemMetrics(SM_CXVSCROLL));
+            RECT button{std::max<LONG>(0L,client.right-static_cast<LONG>(buttonWidth)),client.top,client.right,client.bottom};
+            HBRUSH fill=CreateSolidBrush(RGB(34,42,67));
+            FillRect(dc,&button,fill); DeleteObject(fill);
+            line(dc,button.left,button.top+3,button.left,button.bottom-3,RGB(88,101,137));
+            const int cx=(button.left+button.right)/2,cy=(button.top+button.bottom)/2;
+            line(dc,cx-5,cy-2,cx,cy+3,TEXT_SOFT,2);
+            line(dc,cx,cy+3,cx+5,cy-2,TEXT_SOFT,2);
+            ReleaseDC(hwnd,dc);
+        }
+    }
+    if(msg==WM_NCDESTROY) RemovePropW(hwnd,kComboOriginalProcProperty);
+    return result;
+}
+void skinComboControl(HWND combo) {
+    if(!combo) return;
+    SetWindowTheme(combo,L"",L"");
+    SetLastError(0);
+    const auto original=reinterpret_cast<WNDPROC>(
+        SetWindowLongPtrW(combo,GWLP_WNDPROC,reinterpret_cast<LONG_PTR>(comboControlProc)));
+    if(original) SetPropW(combo,kComboOriginalProcProperty,reinterpret_cast<HANDLE>(original));
+}
 void drawGrassBlock(HDC dc,int x,int y,int size) {
     const int mid=size/2, top=size/4, bottom=size*3/4;
     POINT upper[]={{x+mid,y},{x+size,y+top},{x+mid,y+2*top},{x,y+top}};
@@ -191,8 +280,7 @@ void drawTabIcon(HDC dc,int id,RECT r,COLORREF ink) {
         Polygon(dc,roof,3); Rectangle(dc,cx-9,cy-2,cx+9,cy+13);
         SelectObject(dc,ob); SelectObject(dc,op); DeleteObject(b); DeleteObject(p);
     } else if(id==ID_SETTINGS_TAB) {
-        HFONT f=CreateFontW(-30,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI Symbol");
-        RECT q{cx-18,cy-20,cx+18,cy+20}; drawText(dc,L"⚙",q,f,ink,DT_CENTER|DT_VCENTER|DT_SINGLELINE); DeleteObject(f);
+        drawPng(dc,settingsIconBitmap,cx-16,cy-16,32,32);
     } else {
         HPEN p=CreatePen(PS_SOLID,3,ink); HGDIOBJ old=SelectObject(dc,p);
         HGDIOBJ ob=SelectObject(dc,GetStockObject(HOLLOW_BRUSH)); Ellipse(dc,cx-14,cy-14,cx+14,cy+14);

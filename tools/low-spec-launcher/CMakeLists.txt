@@ -34,6 +34,7 @@ if(WIN32 AND NOT PC_RETRO_WIN98_PROBE AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR S
     add_executable(OptiCraftLauncher WIN32
         Launcher.cpp
         LauncherCore.inl
+        LauncherIcons.inl
         LauncherProfiles.inl
         LauncherLayout.inl
         LauncherDrawing.inl
