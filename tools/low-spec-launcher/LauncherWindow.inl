@@ -1,6 +1,3 @@
-    }
-}
-
 LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     switch(msg) {
     case WM_NCCALCSIZE:
