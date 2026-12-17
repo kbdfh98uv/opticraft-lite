@@ -30,6 +30,18 @@ El motor lee `OPTICRAFT_D3D9_PROFILE` como un único dígito de `0` a `3`. Los n
 - Terreno compacto: 4 vértices de 24 bytes por cara en lugar de 6 (96 frente a 144); índice compartido mantiene triangulación, UV, luz, color y winding. Cuadrícula horizontal 5×5/7×7/9×9, cinco secciones verticales. Radios de caché/descarga 5/6 conservados; no cambia retención de red.
 - Oclusión por conectividad: semillas de aire solo en caras fronterizas; una componente conectada a las seis caras permite detener la búsqueda. Se escribe cada entrada de cola antes de leer. Matriz de visibilidad equivalente a la implementación independiente de referencia en los tests diferenciales.
 
+## Perfil CPU PC Legacy
+
+El perfil `PC_LEGACY_BUILD` se activa con los presets `gcc32-legacy-release` y `linux32-legacy-release`. El perfil PC normal no activa estas reducciones. Legacy prioriza carga de CPU y trabajo incremental; no impone un límite total de RAM ni un formato de mundo distinto.
+
+- **Chunks y generación:** radio visible de 4 chunks, cinco secciones verticales, caché de 5 y descarga a partir de 6. La cola de generación tiene un máximo de 6 solicitudes; utiliza un único worker y limita las solicitudes/publicaciones a una por tick. El prefetch procesa un chunk cada cuatro frames.
+- **Construcción y render:** la construcción de chunks trabaja en pasos de 1.024 bloques, con pasos de hasta 2.500 μs y un presupuesto de 5 ms por build de chunk. Se agrupan reconstrucciones de malla y se difieren durante la población del terreno. El scheduler limita las actualizaciones de iluminación a 96 por frame y 1.500 μs.
+- **Entidades e IA:** limita la población viva a 32 mobs, espacia el spawn a cada cuatro ticks y reduce la frecuencia de IA por distancia. Las entidades lejanas actualizan IA cada cuatro ticks; las intermedias, cada dos. La búsqueda de caminos usa un presupuesto de tres solicitudes por tick y un máximo de 300 nodos.
+- **Cálculo y colisiones:** habilita matemáticas float en vértices, IA, fluidos, explosiones y generación; usa lecturas rápidas de bloques, snapshots directos de secciones, worksets de render, colisiones de bloques rápidas y salidas tempranas.
+- **Efectos secundarios:** omite partículas del mundo, lluvia/nieve, efectos de cámara y sombras de entidades en este perfil.
+
+La generación Legacy también modifica el trabajo de terreno: utiliza ruido float, altura precalculada, un pase de superficie rápido, generación incremental y una cantidad de octavas distinta. Esas decisiones pueden cambiar detalles de la simulación y del terreno; no se deben describir como una optimización visualmente idéntica al perfil estándar. Los valores se mantienen centralizados en `src/pc/tuning/PcLegacyTuning.h`.
+
 ## Opciones experimentales
 
 Ambas están desactivadas por defecto; comparar por separado y juntas. No confundir solicitud de una opción en telemetría con activación efectiva.

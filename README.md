@@ -39,4 +39,4 @@ cmake --build --preset linux-release --parallel 2
 
 El ejecutable queda en `bin/Release/OptiCraft`. Para compilar el perfil Legacy de 32 bits se requiere GCC multilib y bibliotecas de sistema de 32 bits; consulta `linux32-legacy-release` en `CMakePresets.json`.
 
-Los recursos se generan localmente; no se distribuyen assets propietarios.
+Las optimizaciones preservadas y sus límites están descritos en [Arquitectura y optimizaciones PC](docs/ARCHITECTURE.md). Los recursos se generan localmente; no se distribuyen assets propietarios.

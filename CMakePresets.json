@@ -181,7 +181,7 @@
       "name": "linux-release",
       "displayName": "Build Linux x64 Release",
       "configurePreset": "linux-release",
-      "jobs": 0
+      "jobs": 2
     },
     {
       "name": "linux32-legacy-release",
