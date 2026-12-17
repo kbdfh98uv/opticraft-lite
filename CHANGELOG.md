@@ -11,6 +11,7 @@ Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanec
 - Documentados el orden de selección del backend y el estado fallido de la CI anterior, sin atribuir causas no observadas.
 - Añadido `BUILD-PORTABLE-WINDOWS.bat`: prepara MSYS2 en un área temporal, verifica el SHA-256 del archivo oficial, compila Windows x86 con un solo trabajo, ejecuta CTest y comprobaciones de inicio, y elimina los intermediarios al terminar. La ruta aún necesita una ejecución en Windows real; no se declara compilación certificada.
 - Corregida la versión del manifiesto del empaquetador para que identifique los paquetes como v0.13.7.
+- El helper portable ahora admite directamente el ZIP de la rama: no necesita `.git` ni Git instalado en Windows, y prepara el staging fuera de la carpeta extraída. Git se usa únicamente dentro del MSYS2 temporal para restaurar dependencias.
 
 ## 0.13.6 — diagnóstico nativo y reducción de dependencias retro
 

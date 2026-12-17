@@ -8,7 +8,17 @@ $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
 $ProjectRoot = (Resolve-Path (Join-Path $PSScriptRoot "..")).Path
-$ExpectedBranch = "fix/critical-build-docs-backend"
+$RequiredSourceFiles = @(
+    "CMakeLists.txt",
+    "CMakePresets.json",
+    "BUILD-PORTABLE-WINDOWS.bat",
+    "scripts/prepare_low_spec_deps.py",
+    "scripts/build_low_spec_proto.py",
+    "scripts/package_low_spec.py",
+    "resources/proto/bedrock.ocproto",
+    "external/glad/CMakeLists.txt",
+    "src/pc/render/PcRenderBackend.cpp"
+)
 $MinimumFreeBytes = 5GB
 $ExitCode = 0
 $TranscriptStarted = $false
@@ -18,13 +28,23 @@ $Succeeded = $false
 
 function Invoke-MsysCommand {
     param(
-        [Parameter(Mandatory = $true)][string]$Shell,
+        [Parameter(Mandatory = $true)][string]$Bash,
         [Parameter(Mandatory = $true)][string]$Command
     )
-    & $Shell -defterm -no-start -mingw32 -c $Command
-    $nativeExit = $LASTEXITCODE
-    if ($nativeExit -ne 0) {
-        throw "MSYS2 command failed with exit code $nativeExit: $Command"
+    $previousMsystem = $env:MSYSTEM
+    $previousChere = $env:CHERE_INVOKING
+    try {
+        $env:MSYSTEM = "MINGW32"
+        $env:CHERE_INVOKING = "yes"
+        & $Bash -lc $Command
+        $nativeExit = $LASTEXITCODE
+        if ($nativeExit -ne 0) {
+            throw "MSYS2 command failed with exit code ${nativeExit}: $Command"
+        }
+    }
+    finally {
+        $env:MSYSTEM = $previousMsystem
+        $env:CHERE_INVOKING = $previousChere
     }
 }
 
@@ -39,6 +59,17 @@ try {
         } else {
             $Workspace = Join-Path $env:TEMP "OptiCraftPortableBuild"
         }
+    }
+
+    foreach ($relativePath in $RequiredSourceFiles) {
+        $sourcePath = Join-Path $ProjectRoot ($relativePath.Replace("/", [System.IO.Path]::DirectorySeparatorChar))
+        if (-not (Test-Path -LiteralPath $sourcePath -PathType Leaf)) {
+            throw "The extracted source ZIP is incomplete. Missing: $relativePath"
+        }
+    }
+    $readmePath = Join-Path $ProjectRoot "README_LOW_SPEC.md"
+    if (-not (Select-String -LiteralPath $readmePath -Pattern "v0\.13\.7" -Quiet)) {
+        throw "This is not the expected OptiCraft Lite v0.13.7 source archive."
     }
 
     $Workspace = [System.IO.Path]::GetFullPath($Workspace)
@@ -79,12 +110,24 @@ try {
     if ($null -eq $asset) {
         throw "The official MSYS2 release did not provide the expected x86_64 self-extracting archive."
     }
-    if ($asset.digest -notmatch "^sha256:([0-9a-fA-F]{64})$") {
-        throw "GitHub did not provide a SHA-256 digest for the MSYS2 archive; refusing an unverified download."
-    }
-    $expectedHash = $Matches[1].ToLowerInvariant()
     $archivePath = Join-Path $RunRoot "msys2-base.sfx.exe"
     Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archivePath -Headers $headers -UseBasicParsing
+    $expectedHash = $null
+    $assetDigest = $null
+    if ($null -ne $asset.PSObject.Properties["digest"]) {
+        $assetDigest = $asset.digest
+    }
+    if ($assetDigest -match "^sha256:([0-9a-fA-F]{64})$") {
+        $expectedHash = $Matches[1].ToLowerInvariant()
+    } else {
+        $checksumPath = Join-Path $RunRoot "msys2-base.sfx.exe.sha256"
+        Invoke-WebRequest -Uri ($asset.browser_download_url + ".sha256") -OutFile $checksumPath -Headers $headers -UseBasicParsing
+        $checksumText = Get-Content -LiteralPath $checksumPath -Raw
+        if ($checksumText -notmatch "([0-9a-fA-F]{64})") {
+            throw "The official MSYS2 archive has no usable SHA-256 digest; refusing an unverified download."
+        }
+        $expectedHash = $Matches[1].ToLowerInvariant()
+    }
     $actualHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($actualHash -ne $expectedHash) {
         throw "MSYS2 archive SHA-256 mismatch. The archive will not be executed."
@@ -99,26 +142,41 @@ try {
         throw "MSYS2 self-extraction failed with exit code $LASTEXITCODE."
     }
     $msysRoot = Join-Path $extractParent "msys64"
-    $msysShell = Join-Path $msysRoot "msys2_shell.cmd"
-    if (-not (Test-Path -LiteralPath $msysShell -PathType Leaf)) {
-        throw "MSYS2 extraction completed without the expected msys2_shell.cmd."
+    $bashExe = Join-Path $msysRoot "usr\bin\bash.exe"
+    if (-not (Test-Path -LiteralPath $bashExe -PathType Leaf)) {
+        throw "MSYS2 extraction completed without usr\bin\bash.exe."
     }
 
-    Write-Host "[3/5] Updating the temporary toolchain..."
-    Invoke-MsysCommand -Shell $msysShell -Command "pacman -Syu --noconfirm"
+    Write-Host "[3/5] Initializing and updating the temporary MSYS2 toolchain..."
+    Invoke-MsysCommand -Bash $bashExe -Command " "
+    Invoke-MsysCommand -Bash $bashExe -Command "pacman --noconfirm -Syuu"
+    Invoke-MsysCommand -Bash $bashExe -Command "pacman --noconfirm -Syuu"
 
     $stageRoot = Join-Path $RunRoot "source"
+    Write-Host "Copying the extracted ZIP source into the temporary build area..."
+    $excludedDirectories = @(".git", "build", "bin", "dist", "cache", "external") | ForEach-Object {
+        Join-Path $ProjectRoot $_
+    }
+    $robocopyArguments = @(
+        $ProjectRoot, $stageRoot, "/E", "/COPY:DAT", "/R:1", "/W:1",
+        "/NFL", "/NDL", "/NJH", "/NJS", "/NP", "/XD"
+    ) + $excludedDirectories
+    & robocopy.exe @robocopyArguments
+    if ($LASTEXITCODE -ge 8) {
+        throw "Could not stage the extracted source tree (robocopy exit code $LASTEXITCODE)."
+    }
+    $stagedExternal = Join-Path $stageRoot "external"
+    New-Item -ItemType Directory -Force -Path $stagedExternal | Out-Null
+    Copy-Item -LiteralPath (Join-Path $ProjectRoot "external\glad") -Destination $stagedExternal -Recurse -Force
+
     $runnerPath = Join-Path $RunRoot "build-portable.sh"
-    $env:OC_PROJECT_ROOT_WIN = $ProjectRoot
     $env:OC_STAGE_ROOT_WIN = $stageRoot
     $env:OC_RUN_ROOT_WIN = $RunRoot
-    $env:OC_EXPECTED_BRANCH = $ExpectedBranch
 
     $bash = @'
 #!/usr/bin/bash
 set -Eeuo pipefail
 
-PROJECT="$(cygpath -u "$OC_PROJECT_ROOT_WIN")"
 STAGE="$(cygpath -u "$OC_STAGE_ROOT_WIN")"
 RUN="$(cygpath -u "$OC_RUN_ROOT_WIN")"
 
@@ -129,7 +187,6 @@ export TEMP="$WIN_TMP"
 export TMP="$WIN_TMP"
 
 echo "[4/5] Installing the compiler and build tools in the temporary MSYS2 root..."
-pacman -Syu --noconfirm
 pacman -S --needed --noconfirm git python mingw-w64-i686-gcc mingw-w64-i686-cmake mingw-w64-i686-ninja
 
 export PATH="/mingw32/bin:/usr/bin:/bin:$PATH"
@@ -143,18 +200,7 @@ case "$TARGET" in
   *) echo "ERROR: the installed compiler is not Windows x86 MinGW." >&2; exit 20 ;;
 esac
 
-echo "[4/5] Checking the checkout and staging only committed source files..."
-BRANCH="$(git -C "$PROJECT" branch --show-current)"
-if [ "$BRANCH" != "$OC_EXPECTED_BRANCH" ]; then
-  echo "ERROR: expected branch '$OC_EXPECTED_BRANCH', got '$BRANCH'." >&2
-  exit 21
-fi
-if [ -n "$(git -C "$PROJECT" status --porcelain --untracked-files=no)" ]; then
-  echo "ERROR: tracked files have local modifications. Commit or revert them before building." >&2
-  exit 22
-fi
-git -C "$PROJECT" cat-file -e HEAD:BUILD-PORTABLE-WINDOWS.bat
-git -C "$PROJECT" archive --format=tar HEAD | tar -xf - -C "$STAGE"
+echo "[4/5] Preparing the extracted source ZIP..."
 cd "$STAGE"
 
 echo "Restoring the exact pinned third-party dependency revisions..."
@@ -193,7 +239,7 @@ echo "PORTABLE_BUILD_OK"
 
     Write-Host "[4/5] Compiling from an isolated copy of the committed branch..."
     $command = 'bash "' + $runnerPosix + '"'
-    Invoke-MsysCommand -Shell $msysShell -Command $command
+    Invoke-MsysCommand -Bash $bashExe -Command $command
 
     $packagePath = Join-Path $stageRoot "dist\OptiCraft-LowSpec-windows-x86-no-assets.zip"
     if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {

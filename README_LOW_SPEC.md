@@ -2,6 +2,20 @@
 
 Guía vigente para v0.13.7. Todos los comandos se ejecutan desde la raíz del repositorio salvo indicación contraria.
 
+## Compilación portable en Windows (sin Git instalado)
+
+1. Descarga el [ZIP de la rama corregida](https://github.com/kbdfh98uv/opticraft-lite/archive/refs/heads/fix/critical-build-docs-backend.zip) desde GitHub. Inicia sesión en GitHub en el navegador si te lo solicita.
+2. Extrae el ZIP completo en una carpeta.
+3. Abre la carpeta extraída y ejecuta `BUILD-PORTABLE-WINDOWS.bat`. Para usar una unidad externa como espacio temporal, abre CMD desde esa carpeta y ejecuta:
+
+```bat
+BUILD-PORTABLE-WINDOWS.bat E:\OCBuild
+```
+
+No requiere Git instalado en Windows ni una clonación. PowerShell descarga y verifica el archivo oficial de MSYS2; Git (solo para restaurar dependencias fijadas), Python, MinGW32, CMake y Ninja se preparan dentro del área temporal. El proceso copia el código extraído a un staging temporal, compila con un trabajo simultáneo, ejecuta CTest y comprueba el inicio de los dos ejecutables. Al finalizar elimina herramientas, dependencias y archivos intermedios. Requiere Windows 10/11 de 64 bits, Internet y al menos 5 GB libres temporalmente en la unidad de trabajo. Si falla, conserva un log en esa carpeta.
+
+El único resultado que deja en el repositorio es `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip`. Es un paquete de compilación sin assets propietarios, no una instalación completa lista para jugar. La ejecución real en Windows todavía está pendiente de validación.
+
 ## 1. Herramientas
 
 Reutiliza la instalación existente de Git para Windows, Python 3.9+, FFmpeg y MSYS2. En una terminal **MINGW32** de MSYS2, si faltan los paquetes:
@@ -96,7 +110,7 @@ Para colocar **todo el trabajo temporal** en otra unidad (por ejemplo, un pendri
 BUILD-PORTABLE-WINDOWS.bat E:\OCBuild
 ```
 
-Requiere Windows 10/11 de 64 bits, conexión a Internet y al menos 5 GB libres temporalmente en la unidad elegida. Ejecutar desde un checkout Git de la rama `fix/critical-build-docs-backend`; los archivos rastreados deben estar limpios. El script usa el PowerShell incluido en Windows, descarga el archivo autoextraíble oficial de MSYS2 y verifica su SHA-256 con el digest publicado por GitHub antes de ejecutarlo. MSYS2, Git, Python, MinGW32, CMake, Ninja, dependencias, fuentes de trabajo y compilación quedan confinados en una carpeta temporal.
+Requiere Windows 10/11 de 64 bits, conexión a Internet y al menos 5 GB libres temporalmente en la unidad elegida. Ejecutar desde la carpeta raíz del ZIP completo de la rama `fix/critical-build-docs-backend`; no requiere una carpeta `.git` ni Git instalado en Windows. El script usa el PowerShell incluido en Windows, descarga el archivo autoextraíble oficial de MSYS2 y verifica su SHA-256 con el digest publicado por GitHub antes de ejecutarlo. MSYS2, Git, Python, MinGW32, CMake, Ninja, dependencias, fuentes de trabajo y compilación quedan confinados en una carpeta temporal.
 
 Construye con un solo trabajo simultáneo, ejecuta CTest y las comprobaciones de inicio de ambos ejecutables. Al finalizar elimina el entorno temporal y conserva únicamente `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` en el repositorio. Si falla, conserva un log pequeño en la carpeta de trabajo para poder diagnosticarlo. No instala nada en Program Files, no escribe en el registro y no modifica el PATH permanente.
 
