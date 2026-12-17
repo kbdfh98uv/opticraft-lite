@@ -13,6 +13,21 @@ inline constexpr std::array<Profile, 4> profiles{{
     {"Muy ligero", 640, 360, 32, false, false, 2},
     {"Ultra ligero", 480, 272, 32, false, false, 2},
 }};
+inline constexpr int automaticProfile = static_cast<int>(profiles.size());
+inline constexpr bool validProfileSetting(int value) {
+    return value == automaticProfile || (value >= 0 && value < automaticProfile);
+}
+inline constexpr int profileComboIndex(int setting) {
+    return setting == automaticProfile ? 0 : setting + 1;
+}
+inline constexpr int profileSettingFromComboIndex(int index) {
+    return index == 0 ? automaticProfile : index - 1;
+}
+inline constexpr int resolveProfileSelection(int setting, int suggested) {
+    if (setting == automaticProfile)
+        return suggested >= 0 && suggested < automaticProfile ? suggested : 1;
+    return setting >= 0 && setting < automaticProfile ? setting : 1;
+}
 inline constexpr std::array<int,4> distanceChoices{{0,32,48,64}};
 inline constexpr bool validDistance(int value) {
     return value==0 || value==32 || value==48 || value==64;
@@ -35,7 +50,7 @@ inline Profile effectiveWindow(Profile p, int choice) {
     return p;
 }
 struct Preferences {
-    int profile = 1;
+    int profile = automaticProfile;
     bool nativeGui = false, greedy = false, capture = false, performance = false;
     int distance = 0;
     int window = 0;
@@ -43,7 +58,7 @@ struct Preferences {
 inline Preferences readPreferences(std::istream& in) {
     Preferences p;
     int profile;
-    if (!(in >> profile) || profile < 0 || profile >= static_cast<int>(profiles.size())) return p;
+    if (!(in >> profile) || !validProfileSetting(profile)) return p;
     p.profile = profile;
     int g, m, c, f;
     if (in >> g >> m >> c >> f && (g == 0 || g == 1) && (m == 0 || m == 1) &&
