@@ -162,14 +162,14 @@ bool toggleValue(int id) {
     default: return false;
     }
 }
-void setToggleValue(int id, bool value) {
+void setToggleValue(HWND parent, int id, bool value) {
     switch(id) {
     case ID_NATIVE_GUI: nativeGuiChecked=value; break;
     case ID_GREEDY: greedyChecked=value; break;
     case ID_CAPTURE: captureChecked=value; break;
     case ID_PERFORMANCE: performanceChecked=value; break;
     }
-    HWND controlWindow = GetDlgItem(GetActiveWindow(),id);
+    HWND controlWindow = GetDlgItem(parent,id);
     if(controlWindow) InvalidateRect(controlWindow,nullptr,TRUE);
 }
 void roundedRect(HDC dc,const RECT& r,COLORREF fill,COLORREF edge,int radius=12) {
@@ -466,7 +466,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         if(id==ID_PROFILE && notification==CBN_SELCHANGE) updateSummary();
         if((id==ID_DISTANCE || id==ID_WINDOW) && notification==CBN_SELCHANGE) updateSummary();
         if(notification==BN_CLICKED && isToggleId(id)) {
-            setToggleValue(id,!toggleValue(id));
+            setToggleValue(hwnd,id,!toggleValue(id));
             if(id==ID_PERFORMANCE) updateSummary();
             return 0;
         }
@@ -475,9 +475,9 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             SendMessageW(distanceSelector,CB_SETCURSEL,0,0);
             SendMessageW(windowSelector,CB_SETCURSEL,0,0);
             // A conservative recommendation never turns on experimental paths.
-            setToggleValue(ID_NATIVE_GUI,false);
-            setToggleValue(ID_GREEDY,false);
-            setToggleValue(ID_PERFORMANCE,false);
+            setToggleValue(hwnd,ID_NATIVE_GUI,false);
+            setToggleValue(hwnd,ID_GREEDY,false);
+            setToggleValue(hwnd,ID_PERFORMANCE,false);
             updateSummary();
             return 0;
         }
