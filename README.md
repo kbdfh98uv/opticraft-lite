@@ -4,6 +4,12 @@ Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orient
 
 **Estado: v0.13.7 en desarrollo.** Las últimas ejecuciones registradas para v0.13.6 (Windows y validación portable) terminaron en fallo. Esta corrección añade pruebas automatizadas de selección de backend y habilita la CI Windows en pull requests; aún debe pasar CI y probarse en hardware real.
 
+## Launcher
+
+La ventana principal se organiza en **Inicio**, **Configuración** y **Acerca de**. Inicio tiene un selector de perfiles locales del launcher (por defecto, Franco), con alta y baja de nombres, y el botón Jugar. Configuración contiene el modo gráfico Automático y los cuatro perfiles manuales, además de distancia, tamaño de ventana y opciones avanzadas. Acerca de muestra la información de la compilación y permite abrir la carpeta del juego. Los perfiles locales de esta ventana no son cuentas Microsoft ni perfiles de jugador; se guardan por separado y no eliminan mundos ni credenciales.
+
+La interfaz usa una imagen de bosque integrada como recurso del ejecutable; no hace falta distribuir una imagen de fondo suelta. La ventana nativa Win32 usa GDI/GDI+ y controles dibujados por el launcher.
+
 ## Perfiles gráficos manuales
 
 | Perfil | Ventana inicial | Visión (bloques) | Secciones gráficas | Animaciones | Caché de geometría |

@@ -6,7 +6,7 @@
 - `src/pc/render/`: terreno compacto, materiales, visibilidad Legacy.
 - `src/platform/world/`: política de distancia y otros límites compartidos.
 - `src/net/minecraft/src/`: lógica de juego, chunks, guardado, red y protocolos.
-- `tools/low-spec-launcher/`: launcher Win32, perfiles, CTest, mocks D3D9 y referencias diferenciales. Las referencias de v0.7 son necesarias para los tests; no eliminarlas por ser antiguas.
+- `tools/low-spec-launcher/`: launcher Win32, perfiles, CTest, mocks D3D9 y referencias diferenciales. La interfaz dibuja pestañas, botones e interruptores con GDI/GDI+; el fondo de bosque se incorpora como recurso RCDATA del EXE desde `assets/launcher-background.jpg`. `LauncherResources.rc.in` y el target CMake enlazan GDI+, AlphaBlend y OLE para leer ese recurso en memoria. Las referencias de v0.7 son necesarias para los tests; no eliminarlas por ser antiguas.
 - `scripts/`: dependencias, empaquetado, protocolos, telemetría y pruebas Python.
 - `src/ps2/`, `src/wii/`, `src/3ds/` y toolchains: código heredado útil como referencia de optimización y para sistemas compartidos. No se ha retirado.
 
@@ -53,6 +53,6 @@ predeterminado del perfil Legacy: no es una distribución D3D9-only.
 
 ## Launcher y red
 
-Launcher nativo, sin descarga de juego ni contraseñas; oculta su ventana mientras corre el juego. `OPTICRAFT_D3D9_PROFILE=0..3` fija presupuestos; `--require-d3d9` impide fallback silencioso a OpenGL. `--window-size WxH` fija tamaño inicial, no necesariamente framebuffer exacto. Los cuatro perfiles desactivan AA, luces dinámicas y texturas conectadas; limitan efectos, partículas y animaciones según perfil.
+Launcher Win32 con tres páginas: Inicio, Configuración y Acerca de. Inicio administra nombres de perfiles locales del launcher (por defecto Franco) en `launcher-users.txt` y `launcher-user-index.txt`; esos nombres no son identidades de cuenta del juego y no escriben `accounts.nbt`, tokens ni mundos. Configuración contiene el modo Automático y los cuatro presupuestos manuales. Automático guarda el valor 4 y resuelve un índice 0..3 con `recommendProfile(ramMiB, logicalCpus)`; los cuatro índices manuales anteriores no cambian. El launcher oculta su ventana durante el juego. `OPTICRAFT_D3D9_PROFILE=0..3` fija presupuestos; `--require-d3d9` impide fallback silencioso a OpenGL. `--window-size WxH` fija tamaño inicial, no necesariamente framebuffer exacto. Los cuatro perfiles desactivan AA, luces dinámicas y texturas conectadas; limitan efectos, partículas y animaciones según perfil.
 
 Conserva el adaptador de protocolos, autenticación Microsoft e importación de cuentas propios de Heritage. `scripts/build_low_spec_proto.py` empaqueta 27 tablas existentes offline. Player Settings permite iniciar sesión con cuenta propia; Multiplayer selecciona servidor. La compatibilidad real depende del upstream y del servidor. No modificar credenciales ni protocolos para ganar FPS. Legacy heredado altera parte de IA, ticks y generación de terreno; la paridad con la edición estándar no está garantizada.
