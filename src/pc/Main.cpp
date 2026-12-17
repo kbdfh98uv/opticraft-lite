@@ -74,7 +74,7 @@ PcRenderBackendType loadRenderBackendPreference()
 			continue;
 		return pcRenderBackendFromString(line.substr(14));
 	}
-	return PcRenderBackendType::OpenGL;
+	return pcRenderBackendDefault();
 }
 
 int loadOptiFineAaLevel()
