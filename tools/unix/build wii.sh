@@ -6,7 +6,7 @@
 # be discoverable by cmake/wii_toolchain.cmake via the wii-release preset.
 #
 set -e
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 
 PRESET=wii-release
 DOCLEAN=0
@@ -27,7 +27,12 @@ done
 # Staging is a plain directory copy, so it is done with cp rather than
 # through the cmake `wii-data` target. Works before any build at all.
 if [ "$DODATA" = "1" ]; then
-    SDDATA="bin/wii/sd/apps/BetaPlusPlus/data"
+    if [ ! -f "data/assets/font.txt" ]; then
+        echo "ERROR: data/assets/font.txt was not found." >&2
+        echo "Supply the loose Wii resource tree before staging data/." >&2
+        exit 1
+    fi
+    SDDATA="bin/wii/sd/apps/OptiCraft/data"
     echo "Staging assets into $SDDATA ..."
     mkdir -p "$SDDATA"
     cp -r "data/assets" "$SDDATA/assets"
@@ -54,5 +59,5 @@ cmake --build --preset "$PRESET" --parallel
 
 echo
 echo "Done. Deploy: copy bin/wii/sd/* to the root of the SD card."
-echo "       Dolphin: open bin/wii/BetaPlusPlus.elf directly."
+echo "       Dolphin: open bin/wii/OptiCraft.elf directly."
 read -r -p "Press Enter to continue..." || true
