@@ -15,13 +15,13 @@ oficial de Minecraft:
        * el indice de assets "pre-1.6" (de donde salen los .ogg de
          sonido/musica, que en 1.2.5 se descargaban aparte).
   2. Verifica el SHA-1 de cada descarga contra el que declara Mojang.
-  3. Convierte esos archivos al formato que usa la build PS2 105.0 USB:
+  3. Convierte esos archivos al formato que consume el cargador de audio del cliente PC:
        * texturas y textos del jar  -> assets/... tal cual vienen en el jar
        * newsound/*.ogg, sound/*.ogg -> resources/.../*.adp
            (SPU2-ADPCM mono 22050 Hz, encoder propio en este archivo;
-            es el formato APCM que escribe adpenc de PS2SDK)
+            es el formato ADP que decodifica el mezclador de audio PC)
        * music/*.ogg, newmusic/*.ogg y streaming/*.mus -> *.pcm
-           (PCM s16 mono 22050 Hz, tal cual los lee Ps2MusicStream)
+           (PCM s16 mono 22050 Hz, formato PCM que carga el backend de audio PC)
          Los .mus vienen "cifrados" con el XOR rodante historico de
          Minecraft (MusInputStream): aca se descifran igual que en el
          juego original antes de decodificarlos con ffmpeg.
@@ -248,12 +248,12 @@ def decrypt_mus(data, filename):
 # --------------------------------------------------------------------------
 # Encoder SPU2-ADPCM (.adp / APCM) - reemplazo propio de adpenc
 # --------------------------------------------------------------------------
-# Formato (el mismo que decodifica Ps2AdpcmStreamDecoder del juego):
+# Formato (formato decodificado por el componente ADPCM compartido del juego):
 #   header 16 bytes: "APCM", version, canales, loop, 0, pitch, muestras
 #                    pitch = sampleRate * 4096 / 48000  (22050 -> 1881)
 #   bloques de 16 bytes: [predictor<<4|shift, flags, 28 nibbles ...]
 #                    2 nibbles por byte, nibble bajo primero, con signo.
-# El juego (SoundManager_PS2) reescribe la cola al cargar (bloque final
+# El decodificador de audio reescribe la cola al cargar (bloque final
 # en silencio con flags 0x07), igual que con los .adp de adpenc.
 
 _ADP_PREDICTORS = ((0, 0), (60, 0), (115, -52), (98, -55), (122, -60))
@@ -1071,7 +1071,7 @@ def run_gui():
     header = tk.Frame(root, bg="#3b3b3b", height=54)
     header.pack(fill="x")
     tk.Label(header, bg="#3b3b3b", fg="white",
-             text="OptiCraft Heritage 1.2.5 — assets.pak (PS2)",
+             text="OptiCraft Lite — assets.pak",
              font=("Tahoma", 13, "bold")).pack(anchor="w", padx=12, pady=(8, 0))
     tk.Label(header, bg="#3b3b3b", fg="#cfcfcf",
              text="Descarga los assets oficiales de Mojang (API), los convierte y les suma diff/. "

@@ -4,17 +4,31 @@ Guía de compilación y ejecución. Todos los comandos se ejecutan desde la raí
 
 ## Compilación portable en Windows (sin Git instalado)
 
-1. Descarga el [ZIP de la rama corregida](https://github.com/kbdfh98uv/opticraft-lite/archive/refs/heads/main.zip) desde GitHub. Inicia sesión en GitHub en el navegador si te lo solicita.
+1. Descarga el [ZIP de `main`](https://github.com/kbdfh98uv/opticraft-lite/archive/refs/heads/main.zip) desde GitHub.
 2. Extrae el ZIP completo en una carpeta.
-3. Abre la carpeta extraída y ejecuta `BUILD-PORTABLE-WINDOWS.bat`. Para usar una unidad externa como espacio temporal, abre CMD desde esa carpeta y ejecuta:
+3. Abre CMD desde la carpeta extraída y ejecuta:
+
+```bat
+BUILD-PORTABLE-WINDOWS.bat
+```
+
+Para colocar el workspace temporal en otra unidad (por ejemplo, un pendrive o disco externo), pasa la ruta como argumento:
 
 ```bat
 BUILD-PORTABLE-WINDOWS.bat E:\OCBuild
 ```
 
-No requiere Git instalado en Windows ni una clonación. PowerShell descarga y verifica el archivo oficial de MSYS2; Git (solo para restaurar dependencias fijadas), Python, MinGW32, CMake y Ninja se preparan dentro del área temporal. El proceso copia el código extraído a un staging temporal, compila con un trabajo simultáneo, ejecuta CTest y comprueba el inicio del juego. Al finalizar elimina herramientas, dependencias y archivos intermedios. Requiere Windows 10/11 de 64 bits, Internet y al menos 5 GB libres temporalmente en la unidad de trabajo. Si falla, conserva un log en esa carpeta.
+Si no pasas una ruta, el script usa `OPTICRAFT_BUILD_TEMP` cuando está definida; de lo contrario, usa `%TEMP%\OptiCraftPortableBuild`.
 
-El único resultado que deja en el repositorio es `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip`. Es un paquete de compilación sin assets propietarios, no una instalación completa lista para jugar. La ejecución real en Windows todavía está pendiente de validación.
+Requiere Windows 10/11 de 64 bits, conexión a Internet y al menos 5 GB libres temporalmente en la unidad del workspace. No requiere Git instalado en Windows, una carpeta `.git` ni una clonación. Usa Windows PowerShell, incluido en Windows 10/11.
+
+El script descarga el archivo autoextraíble oficial de MSYS2 y verifica su SHA-256 con el digest publicado por GitHub antes de ejecutarlo. Dentro del workspace temporal instala MSYS2, Git (solo para restaurar las dependencias fijadas), Python, MinGW32, CMake y Ninja. Copia el código extraído a un área temporal, restaura las revisiones de dependencias fijadas y configura `gcc32-legacy-release`.
+
+Compila con un solo trabajo simultáneo, ejecuta CTest y lanza `OptiCraft.exe --help` como comprobación por línea de comandos. Esto no prueba el arranque gráfico, una partida ni la compatibilidad con todos los controladores.
+
+Al finalizar elimina MSYS2, las dependencias y los archivos intermedios. Conserva en el repositorio `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip`. No instala nada en Program Files, no escribe en el registro ni modifica el PATH permanente. Si falla, conserva un log en el workspace para diagnosticar el error; si termina correctamente, elimina ese log.
+
+El ZIP contiene `OptiCraft.exe`, `proto.pak` y el manifiesto de build, además de los archivos de documentación que añade el empaquetador. No incluye `assets.pak`, `newfeatures.pak` ni los recursos propietarios del juego. Es un paquete de compilación, no una instalación lista para jugar: para completar la instalación hacen falta recursos de una copia legítima del juego. La ejecución gráfica en una PC Windows real todavía está pendiente de validación.
 
 ## 1. Herramientas
 
@@ -38,14 +52,14 @@ El compilador debe indicar `i686-w64-mingw32`. Ajusta la ruta si MSYS2 está ins
 ## 2. Primera instalación
 
 ```powershell
-git clone https://github.com/kbdfh98uv/opticraft-lite.git
+git clone --recurse-submodules https://github.com/kbdfh98uv/opticraft-lite.git
 cd opticraft-lite
 .\BUILD-AND-PLAY.bat
 ```
 
-El repositorio privado necesita acceso autenticado. El BAT comprueba herramientas y pregunta antes de generar los recursos. No instala MSYS2 ni paquetes por su cuenta. `BUILD-LOW-SPEC.bat` es la alternativa si ya tienes recursos o solo quieres compilar.
+El BAT comprueba las herramientas y pregunta antes de generar los recursos. No instala MSYS2 ni paquetes por su cuenta. `BUILD-LOW-SPEC.bat` es la alternativa si ya tienes recursos o solo quieres compilar.
 
-Este fork no contiene gitlinks para las seis dependencias de build: `.gitmodules` conserva sus URLs, pero `git submodule update --init` no basta para recuperarlas. El restaurador `scripts/prepare_low_spec_deps.py` usa la revisión upstream `5692302d45474beafa0c0ed5428a8ef570c96508`, recupera zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS (incluye framework) y stb, y comprueba las revisiones antes de exportarlas. `quirc` no forma parte del build PC de Lite y se eliminó su entrada obsoleta. Si las seis dependencias ya están completas, las deja intactas; rechaza instalaciones parciales. Los archivos vendorizados de GLAD se conservan. Para usar una copia upstream limpia y exacta con dependencias:
+El clon normal debe usar `--recurse-submodules` para inicializar las seis dependencias fijadas en `.gitmodules`: zlib, stb, Mbed TLS (incluye su submódulo `framework`), GLFW, OpenAL Soft y SDL3. El flujo low-spec de Windows no descarga submódulos durante el checkout: `scripts/prepare_low_spec_deps.py` recupera esas seis dependencias desde la revisión upstream `5692302d45474beafa0c0ed5428a8ef570c96508`. Esto también se aplica al ZIP portable, que no trae el contenido de los submódulos. Las dependencias completas se dejan intactas; las instalaciones parciales se rechazan. `external/glad` permanece vendorizado en el repositorio. El proyecto se centra en Windows y Linux de PC. Para usar una copia upstream limpia y exacta con dependencias:
 
 ```powershell
 .\BUILD-LOW-SPEC.bat "C:\ruta\checkout-original"
@@ -85,7 +99,7 @@ El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BU
 
 ## 4. Arranque y diagnóstico
 
-Objetivo Windows: ejecutables Win32 x86/SSE2 con Direct3D 9. En `gcc32-legacy-release`, D3D9 es el backend predeterminado cuando no hay una preferencia `renderBackend` guardada; puedes exigir D3D9 al iniciar con `--d3d9 --require-d3d9`. Si D3D9 no inicia con ese requisito, el juego termina con un error visible. Al ejecutar el EXE directamente sin ese requisito, puede caer a OpenGL; `--gl` y `--software` permiten elegir esos backends explícitamente. El build conserva OpenGL como alternativa y no es D3D9-only. No se ha certificado la ejecución de esta revisión en Windows ni en todos los controladores. MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos; los perfiles XP/98 se describen en la sección 7. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada. El procesamiento de vértices por software no equivale al rasterizador completo por CPU.
+Objetivo Windows de bajo consumo: ejecutables Win32 x86/SSE2 con Direct3D 9. En `gcc32-legacy-release`, D3D9 es el backend predeterminado cuando no hay una preferencia `renderBackend` guardada; puedes exigir D3D9 al iniciar con `--d3d9 --require-d3d9`. Si D3D9 no inicia con ese requisito, el juego termina con un error visible. Al ejecutar el EXE directamente sin ese requisito, puede caer a OpenGL; `--gl` y `--software` permiten elegir esos backends explícitamente. El build conserva OpenGL como alternativa y no es D3D9-only. No se ha certificado la ejecución de esta revisión en Windows ni en todos los controladores. MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos; los perfiles XP/98 se describen en la sección 7. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada. El procesamiento de vértices por software no equivale al rasterizador completo por CPU.
 
 
 En `bin/gcc32-legacy-release/` deben existir `OptiCraft.exe`, `assets.pak` y `proto.pak` (y `newfeatures.pak` si está disponible). Ejecuta `OptiCraft.exe` directamente. Los recursos y mundos existentes se conservan.
@@ -98,29 +112,21 @@ Para probar D3D9 sin cargar un mundo, desde raíz:
 
 El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabilidad. También se puede iniciar directamente OptiCraft.exe desde su directorio con `--d3d9 --require-d3d9 --window-size 640x360`; eso no aplica todas las opciones de un perfil.
 
-## 5. Compilación portable local en Windows
+## 5. GitHub Actions
 
-Para compilar la rama corregida en una PC Windows sin instalar Git, Python, CMake, Ninja o MinGW de forma permanente:
+[LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en push a main y en pull requests hacia main cuando cambian fuentes o archivos de compilación relevantes; también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio. Restaura dependencias, compila, ejecuta CTest y comprueba la carga del juego con --help; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
 
-```bat
-BUILD-PORTABLE-WINDOWS.bat
+## 6. Linux x86 Legacy
+
+El preset `linux32-legacy-release` configura el perfil PC Legacy para sistemas Linux x86 de 32 bits. En una distribución Debian/Ubuntu amd64 se necesita un compilador multilib y las bibliotecas de desarrollo de 32 bits para OpenGL, X11 y ALSA. La instalación concreta de esos paquetes depende de la distribución.
+
+```sh
+python3 scripts/build_low_spec_proto.py
+cmake --preset linux32-legacy-release
+cmake --build --preset linux32-legacy-release --parallel 2
 ```
 
-Para colocar **todo el trabajo temporal** en otra unidad (por ejemplo, un pendrive o disco externo con suficiente espacio):
-
-```bat
-BUILD-PORTABLE-WINDOWS.bat E:\OCBuild
-```
-
-Requiere Windows 10/11 de 64 bits, conexión a Internet y al menos 5 GB libres temporalmente en la unidad elegida. Ejecutar desde la carpeta raíz del ZIP completo de la rama `main`; no requiere una carpeta `.git` ni Git instalado en Windows. El script usa el PowerShell incluido en Windows, descarga el archivo autoextraíble oficial de MSYS2 y verifica su SHA-256 con el digest publicado por GitHub antes de ejecutarlo. MSYS2, Git, Python, MinGW32, CMake, Ninja, dependencias, fuentes de trabajo y compilación quedan confinados en una carpeta temporal.
-
-Construye con un solo trabajo simultáneo, ejecuta CTest y comprueba el inicio del juego. Al finalizar elimina el entorno temporal y conserva únicamente `dist/OptiCraft-LowSpec-windows-x86-no-assets.zip` en el repositorio. Si falla, conserva un log pequeño en la carpeta de trabajo para poder diagnosticarlo. No instala nada en Program Files, no escribe en el registro y no modifica el PATH permanente.
-
-**El ZIP es un paquete de compilación, no una instalación lista para jugar:** incluye `OptiCraft.exe` y `proto.pak`, pero no contiene `assets.pak` ni otros recursos propietarios. Hace falta disponer de los recursos de una copia legítima del juego para completar la instalación. El helper todavía debe ejecutarse en una PC Windows real antes de considerar certificada esta ruta.
-
-## 6. GitHub Actions
-
-[LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en push a main y en pull requests hacia main cuando cambian fuentes o archivos de compilación relevantes; también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio privado. Restaura dependencias, compila, ejecuta CTest y comprueba la carga del juego con --help; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
+El ejecutable se genera en `bin/gcc32-legacy-release/OptiCraft`. Este preset está documentado, pero la compilación y ejecución en distintas distribuciones Linux deben validarse en cada entorno.
 
 ## 7. Windows retro (experimental)
 

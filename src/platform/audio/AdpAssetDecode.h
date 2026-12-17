@@ -1,12 +1,9 @@
 #pragma once
 
-// Whole-file SPU2-ADPCM (.adp) decode shared by the software-mixing
-// backends (PC's OpenAL mixer, Wii's ASND SFX cache). Stereo files are
-// planar -- every block of the left channel first, then the right channel's
-// blocks (the layout the PS2 streamer seeks through) -- and come out
-// interleaved. The header's loop flag is ignored: a one-shot plays exactly
-// samplesPerChannel frames (the software counterpart of the silent tail the
-// PS2 writes so the SPU2's hardware decoder stops on ENDX).
+// Whole-file SPU2-ADPCM (.adp) decoding for the PC OpenAL mixer. Stereo files
+// store all left-channel blocks before the right-channel blocks; output is
+// interleaved PCM. The loop flag is ignored because one-shot effects decode
+// exactly samplesPerChannel frames.
 
 #include <algorithm>
 #include <cstdint>
@@ -16,8 +13,8 @@
 
 namespace AdpAssetDecode
 {
-// Header parse plus the "file must hold every block the header promises"
-// check (the same gate the PS2/3DS streamers apply). `size` is the whole
+// Header parse plus a check that the file contains every block promised by
+// the header. `size` is the whole
 // file's byte count; the data pointer only needs the 16 header bytes.
 inline bool probe(const std::uint8_t *data, std::size_t size,
                   Ps2AdpcmStream::Header &header)

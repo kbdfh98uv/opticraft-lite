@@ -72,29 +72,19 @@ void SoundManager::tryToSetLibraryAndCodecs() {}
 
 // ─── Internal audio mixer ────────────────────────────────────────────────────
 //
-// Asset formats (2026-10 unification): the desktop target consumes the same
-// pack shapes the 3DS backend registers, i.e. the tree scripts/ogg to * stages:
-//
-//   * one-shot SFX come as .adp (SPU2-ADPCM, adpenc output) only -- the PS2's
-//     own rule -- decoded here with the shared portable decoder
-//     (platform/audio/Ps2AdpcmStreamDecoder.*);
-//   * records/music arrive as raw 22050 Hz stereo s16le .pcm (scripts/ogg to
-//     pcm), .adp (an all-adp pack, scripts/ogg to adp over the whole tree) or
-//     the third script shape, headered RIFF .wav (scripts/ogg to wav).
-//
-// Runtime vorbis decode -- the expensive path the consoles cannot afford --
-// leaves the desktop target entirely, the same switch the 3DS backend made
-// when it moved from OGG to ADP and the Wii backend makes with it.
-// (src/pc/external/stb_vorbis.* stays in the repo untouched; no backend
-// decodes Vorbis at runtime anymore.)
-//
+// PC sound assets are converted before runtime. One-shot effects use ADP
+// blocks; the shared decoder turns them into PCM for the OpenAL software mixer.
+// Music and streaming tracks use 22050 Hz stereo s16le .pcm or headered RIFF
+// .wav, as produced by the asset conversion scripts. Runtime Vorbis decoding
+// is not part of this backend; source OGG data is converted during packaging.
+
 // Output device: OpenAL (the vendored openal-soft). The app keeps its own
 // software mixer verbatim (32 channels, Sound/Music/Streaming buses and
-// listener attenuation from AudioSpatialization.h -- the same math the
-// console backends share), and the mixed float-stereo 44100 Hz stream is
+// listener attenuation from AudioSpatialization.h), and the mixed float-stereo
+// 44100 Hz stream is
 // pushed into ONE flat 2D OpenAL source through a 4x1024-frame buffer
 // queue refilled by a small worker thread. No AL 3D positioning is used,
-// so distance semantics stay bit-identical with the other platforms.
+// so distance semantics stay consistent within the desktop client.
 
 static constexpr int SAMPLE_RATE       = 44100;
 static constexpr int CHANNELS          = 2;   // stereo
@@ -173,8 +163,7 @@ static std::vector<float> decodeAdp(const std::string &path, float pitch)
     return out;
 }
 
-// Raw s16le mono 22050 with no header (scripts/ogg to pcm) -- the pack's
-// music/streaming shape, same reading as the 3DS backend.
+// Raw s16le mono 22050 with no header (scripts/ogg to pcm).
 static std::vector<float> decodePcm(const std::string &path, float pitch)
 {
     unsigned int fileBytes = 0;
@@ -564,14 +553,14 @@ void SoundManager::closeMinecraft()
 
 void SoundManager::addSound(const jstring &s, const std::string &file)
 {
-    // The PS2 rule for one-shots: .adp only (scripts/ogg to adp).
+    // One-shot sound effects use the .adp asset format.
     if (audioPathHasExtension(file, ".adp"))
         soundPoolSounds.addSound(s, file);
 }
 
 void SoundManager::addStreaming(const jstring &s, const std::string &file)
 {
-    // Same trio the 3DS registers, so a PS2-staged pack works unmodified.
+    // Music and streaming assets use the converted PCM and WAV formats.
     if (audioPathHasExtension(file, ".adp") || audioPathHasExtension(file, ".pcm") ||
         audioPathHasExtension(file, ".wav"))
         soundPoolStreaming.addSound(s, file);

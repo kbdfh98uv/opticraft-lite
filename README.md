@@ -1,6 +1,6 @@
 # OptiCraft Lite
 
-Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orientado a PC de bajos recursos. Es un juego nativo C/C++ y no requiere una aplicación auxiliar ni una JVM. En Windows x86 Legacy, Direct3D 9 de función fija es el renderer predeterminado; OpenGL sigue disponible como alternativa y el rasterizador por software es opcional.
+Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orientado exclusivamente a PCs de bajos recursos con Windows o Linux. Es un juego nativo C/C++ y no requiere una aplicación auxiliar ni una JVM. En Windows x86 Legacy, Direct3D 9 de función fija es el renderer predeterminado; OpenGL sigue disponible como alternativa y el rasterizador por software es opcional.
 
 **Versión de referencia:** se conserva la versión `1.2.5` heredada de OptiCraft Heritage. Este fork no mantiene una numeración de versiones propia. La compilación y las pruebas automatizadas deben verificarse antes de considerar certificada una revisión; la ejecución en hardware real también requiere validación.
 
@@ -21,6 +21,22 @@ Greedy meshing y el renderizado de interfaz nativa son opciones experimentales i
 
 En Windows x86 Legacy, si `options.txt` no contiene una preferencia `renderBackend`, el juego selecciona D3D9. Para exigirlo al iniciar, usa `--d3d9 --require-d3d9`; si no puede inicializarse, el juego muestra un error en vez de cambiar de backend silenciosamente. `--gl` selecciona OpenGL y `--software` el rasterizador por CPU.
 
-## Compilar y jugar
+## Compilar
 
-En Windows, con Git, Python, FFmpeg y MSYS2 MinGW32 (GCC, CMake, Ninja) ya instalados, ejecuta `BUILD-AND-PLAY.bat` desde la raíz. Para instalaciones existentes, consulta la [guía de compilación](README_LOW_SPEC.md). El juego se construye en `bin/gcc32-legacy-release/OptiCraft.exe`. Los recursos se generan localmente; no se distribuyen assets propietarios.
+### Windows
+
+Con Git, Python, FFmpeg y MSYS2 MinGW32 (GCC, CMake, Ninja) instalados, ejecuta `BUILD-AND-PLAY.bat` desde la raíz. La guía de [compilación](README_LOW_SPEC.md) incluye el modo portable, actualización y diagnóstico. El perfil Legacy genera `bin/gcc32-legacy-release/OptiCraft.exe`.
+
+### Linux
+
+Instala CMake, Ninja, GCC/G++, OpenGL y las dependencias X11/ALSA de GLFW. Desde la raíz:
+
+```sh
+python3 scripts/build_low_spec_proto.py
+cmake --preset linux-release
+cmake --build --preset linux-release --parallel 2
+```
+
+El ejecutable queda en `bin/Release/OptiCraft`. Para compilar el perfil Legacy de 32 bits se requiere GCC multilib y bibliotecas de sistema de 32 bits; consulta `linux32-legacy-release` en `CMakePresets.json`.
+
+Las optimizaciones preservadas y sus límites están descritos en [Arquitectura y optimizaciones PC](docs/ARCHITECTURE.md). Los recursos se generan localmente; no se distribuyen assets propietarios.

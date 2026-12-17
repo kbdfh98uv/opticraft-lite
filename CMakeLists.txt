@@ -8,10 +8,8 @@ project(OptiCraftHeritage
 
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SourceSelection.cmake)
 
-# StrictMathCompat reproduces the operation ordering of Java StrictMath/fdlibm.
-# In particular on Broadway/PowerPC, contracting a multiply+add into FMA can
-# change the last bit. Keep contraction disabled for this TU only so the rest
-# of the renderer/world code keeps its normal optimization profile.
+# StrictMathCompat preserves Java StrictMath/fdlibm operation ordering.
+# Disable contraction for these translation units only.
 file(GLOB FDLIBM_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/java/fdlibm/*.c"
 )
@@ -33,52 +31,13 @@ elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     set_source_files_properties(
         "${CMAKE_CURRENT_SOURCE_DIR}/src/java/StrictMathCompat.cpp"
         ${FDLIBM_SOURCES}
-        # -fno-strict-aliasing: fdlibm's __HI/__LO macros read and write the
-        # halves of a double through int* type-punning, which strict aliasing
-        # is allowed to miscompile -- on armv6k/-O3 the 3DS toolchain turned
-        # __ieee754_sqrt(0.93) into -0.0, which made MathHelper::sqrt_float
-        # return zero for every positive argument and moveFlying's
-        # "if (f3 < 0.01f) return" eat all grounded movement (the 3DS
-        # walk report). Every consumer of sqrt/atan2/log/pow on the console
-        # goes through these TUs, so the flag rides with -ffp-contract=off.
+        # -fno-strict-aliasing: fdlibm's __HI/__LO macros access double halves
+        # through int* type-punning, which strict aliasing may miscompile.
         PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-fno-strict-aliasing"
     )
 endif()
 
-# PlayStation 2 build. The EE toolchain (psdevwindows/ps2sdk/ps2dev.cmake, wired
-# in by the ps2-* presets) defines PS2; -DPLATFORM=PS2 works too. All PS2 logic
-# lives in cmake/ps2.cmake, which builds its own target and return()s so none of
-# the desktop SDL2/glad/OpenGL configuration below runs.
-if(PS2 OR (DEFINED PLATFORM AND PLATFORM STREQUAL "PS2"))
-    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/ps2.cmake)
-    return()
-endif()
-
-# Nintendo Wii build. cmake/wii_toolchain.cmake (wired in by the wii-* presets)
-# defines NINTENDO_WII; -DPLATFORM=WII works too. Same shape as the PS2 branch:
-# cmake/wii.cmake builds its own target and return()s, so none of the desktop
-# SDL2/glad/OpenGL configuration below runs.
-if(NINTENDO_WII OR (DEFINED PLATFORM AND PLATFORM STREQUAL "WII"))
-    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/wii.cmake)
-    return()
-endif()
-
-# PlayStation Portable build.
-if(PSP OR PLATFORM_PSP OR (DEFINED PLATFORM AND PLATFORM STREQUAL "PSP"))
-    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/psp.cmake)
-    return()
-endif()
-
 enable_testing()
-
-# Nintendo 3DS build. cmake/3ds_toolchain.cmake (wired in by the 3ds-* presets)
-# defines NINTENDO_3DS; -DPLATFORM=3DS works too. Same shape as the Wii branch:
-# cmake/3ds.cmake builds its own target and return()s, so none of the desktop
-# SDL2/glad/OpenGL configuration below runs.
-if(NINTENDO_3DS OR (DEFINED PLATFORM AND PLATFORM STREQUAL "3DS"))
-    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/3ds.cmake)
-    return()
-endif()
 
 function(opticraft_add_optional_test target test_source)
     if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/${test_source}")
@@ -100,14 +59,6 @@ opticraft_add_optional_test(IntCacheTests
     src/net/minecraft/src/IntCache.cpp
 )
 
-opticraft_add_optional_test(Ps2MatrixStackTests
-    tests/Ps2MatrixStackTests.cpp
-    src/ps2/render/Ps2MatrixStack.cpp
-)
-if(TARGET Ps2MatrixStackTests)
-    target_compile_definitions(Ps2MatrixStackTests PRIVATE PS2_PLATFORM=1 MC_LOG_LEVEL=0)
-endif()
-
 opticraft_add_optional_test(MathHelperFloorTests
     tests/MathHelperFloorTests.cpp
 )
@@ -126,19 +77,6 @@ opticraft_add_optional_test(NewMainMenuLayoutTests
     tests/NewMainMenuLayoutTests.cpp
     src/net/minecraft/src/NewMainMenuLayout.cpp
 )
-
-opticraft_add_optional_test(WiiContainerCursorPolicyTests
-    tests/WiiContainerCursorPolicyTests.cpp
-)
-
-opticraft_add_optional_test(Ps2LightFactorCacheTests
-    tests/Ps2LightFactorCacheTests.cpp
-    src/ps2/render/Ps2RenderLighting.cpp
-    src/ps2/render/Ps2MatrixStack.cpp
-)
-if(TARGET Ps2LightFactorCacheTests)
-    target_compile_definitions(Ps2LightFactorCacheTests PRIVATE PS2_PLATFORM=1 MC_LOG_LEVEL=0)
-endif()
 
 opticraft_add_optional_test(WorldClientEntityIdentityTests
     tests/WorldClientEntityIdentityTests.cpp
@@ -212,35 +150,6 @@ opticraft_add_optional_test(PcLegacyBlockCollisionMathTests
 opticraft_add_optional_test(EndDragonSpawnPolicyTests
     tests/EndDragonSpawnPolicyTests.cpp
 )
-
-opticraft_add_optional_test(ChunkMemoryPolicyTests
-    tests/ChunkMemoryPolicyTests.cpp
-)
-if(TARGET ChunkMemoryPolicyTests)
-    target_compile_definitions(ChunkMemoryPolicyTests PRIVATE PS2_PLATFORM=1 MC_LOG_LEVEL=0)
-endif()
-
-opticraft_add_optional_test(Ps2MeshMemoryPolicyTests
-    tests/Ps2MeshMemoryPolicyTests.cpp
-)
-if(TARGET Ps2MeshMemoryPolicyTests)
-    target_compile_definitions(Ps2MeshMemoryPolicyTests PRIVATE PS2_PLATFORM=1 MC_LOG_LEVEL=0)
-endif()
-
-opticraft_add_optional_test(Ps2FramePacingPolicyTests
-    tests/Ps2FramePacingPolicyTests.cpp
-)
-if(TARGET Ps2FramePacingPolicyTests)
-    target_compile_definitions(Ps2FramePacingPolicyTests PRIVATE PS2_PLATFORM=1 MC_LOG_LEVEL=0)
-endif()
-
-opticraft_add_optional_test(Ps2TuningProfileTests
-    tests/Ps2TuningProfileTests.cpp
-    src/ps2/tuning/Ps2TuningRuntime.cpp
-)
-if(TARGET Ps2TuningProfileTests)
-    target_compile_definitions(Ps2TuningProfileTests PRIVATE PS2_PLATFORM=1 MC_LOG_LEVEL=0)
-endif()
 
 # Keep third-party projects small: OptiCraft only needs their static libraries.
 set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "Build zlib examples" FORCE)
@@ -389,9 +298,7 @@ endif() # normal PC TLS transport
 find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
 
-# Build the desktop target from common code plus the PC tree. Foreign console
-# sources are never discovered, so adding a new Wii/PS2 .cpp cannot silently
-# enter a desktop link.
+# Build the desktop target from shared game code and the PC backend.
 opticraft_collect_platform_sources(OPTICRAFT_COMMON_SOURCES pc)
 set(OPTICRAFT_MINIZIP_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/external/zlib/contrib/minizip/ioapi.c"
@@ -403,14 +310,11 @@ file(GLOB_RECURSE OPTICRAFT_HEADERS CONFIGURE_DEPENDS
 )
 
 if(WIN32)
-    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "[/\\]pc[/\\]linux[/\\]")
-elseif(UNIX)
-    # macOS lands here too (APPLE implies UNIX): src/pc/linux is the shared
-    # POSIX implementation (File/Resource/Runtime carry their own __APPLE__
-    # paths), only the win32 variants are foreign.
-    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "[/\\]pc[/\\]win32[/\\]")
+    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "/pc/linux/")
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "/pc/win32/")
 else()
-    message(FATAL_ERROR "OptiCraft currently supports Windows, Linux and macOS only")
+    message(FATAL_ERROR "OptiCraft supports Windows and Linux desktop builds only")
 endif()
 
 # Each public platform facade has exactly one implementation in this target.
@@ -420,8 +324,7 @@ if(PC_RETRO_XP_PROBE)
     list(FILTER OPTICRAFT_COMMON_SOURCES EXCLUDE REGEX "PcMusicStream[.]cpp$")
 endif()
 
-# Unified diagnostic verbosity, the same knob cmake/ps2.cmake and cmake/wii.cmake
-# expose. The desktop target left it undefined, so platform/Log.h fell back to 0
+# Unified diagnostic verbosity for the desktop target. The desktop target left it undefined, so platform/Log.h fell back to 0
 # and every MC_LOG_* call compiled to nothing -- including the HeapValidate
 # checkpoints in Minecraft.cpp, which then reported through a macro that no
 # longer existed. Level 2 is needed for the MC_LOG_DEBUG lines around the
@@ -429,10 +332,8 @@ endif()
 set(MC_LOG_LEVEL "0" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
 set_property(CACHE MC_LOG_LEVEL PROPERTY STRINGS 0 1 2 3)
 
-# Dedicated low-end desktop profile. The public entry point is the
-# gcc32-legacy-release preset; this option is the internal architecture switch
-# consumed by the platform tuning layer. Keep it separate from console-low: the
-# Legacy PC build must not inherit world-generation or bounded-world policies.
+# Dedicated low-end desktop profile. The Legacy build enables selected CPU
+# optimizations without imposing a bounded-world memory model.
 option(PC_LEGACY_BUILD "Enable the 32-bit low-end PC renderer/profile" OFF)
 if(PC_LEGACY_BUILD AND NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
     message(FATAL_ERROR "PC_LEGACY_BUILD requires a 32-bit toolchain; use the gcc32-legacy-release preset")
@@ -602,11 +503,7 @@ if(WIN32)
             $<$<CONFIG:Release>:-s>
         )
     endif()
-elseif(APPLE)
-    # Same shape as MC_WIN32/MC_LINUX: an accurate platform macro instead of
-    # telling Darwin code it is running on Linux. Nothing reads it today.
-    target_compile_definitions(OptiCraft PRIVATE MC_MACOS)
-elseif(UNIX)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_compile_definitions(OptiCraft PRIVATE MC_LINUX)
 endif()
 
