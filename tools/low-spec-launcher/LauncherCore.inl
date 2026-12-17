@@ -3,6 +3,7 @@
 #include <windows.h>
 #include <windowsx.h>
 #include <shellapi.h>
+#include <uxtheme.h>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -157,6 +158,7 @@ void alphaPanel(HDC dc,RECT r,COLORREF color,BYTE alpha,COLORREF edge=RGB(12,17,
     SelectObject(dc,oldBrush); SelectObject(dc,oldPen); DeleteObject(pen);
 }
 void drawWindowGlyph(HDC dc,int id,RECT r,bool hot) {
+    HBRUSH base=CreateSolidBrush(HEADER); FillRect(dc,&r,base); DeleteObject(base);
     const COLORREF ink=id==ID_CLOSE && hot?RGB(255,255,255):TEXT_SOFT;
     const int cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2;
     if(hot) {
