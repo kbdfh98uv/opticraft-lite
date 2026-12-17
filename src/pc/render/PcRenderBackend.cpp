@@ -54,6 +54,13 @@ const char* pcRenderBackendDisplayName(PcRenderBackendType backend)
     }
 }
 
+PcRenderBackendType pcRenderBackendDefault()
+{
+    return pcRenderBackendIsSupported(PcRenderBackendType::Direct3D9)
+        ? PcRenderBackendType::Direct3D9
+        : PcRenderBackendType::OpenGL;
+}
+
 bool pcRenderBackendIsSupported(PcRenderBackendType backend)
 {
     if (backend == PcRenderBackendType::OpenGL)
