@@ -2,7 +2,7 @@
 
 Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orientado a PC de bajos recursos. Es un juego nativo C/C++ y no requiere una aplicación auxiliar ni una JVM. En Windows x86 Legacy, Direct3D 9 de función fija es el renderer predeterminado; OpenGL sigue disponible como alternativa y el rasterizador por software es opcional.
 
-**Estado: v0.13.7 en desarrollo.** La compilación y las pruebas automatizadas deben verificarse antes de considerar certificada una versión; la ejecución en hardware real también requiere validación.
+**Versión de referencia:** se conserva la versión `1.2.5` heredada de OptiCraft Heritage. Este fork no mantiene una numeración de versiones propia. La compilación y las pruebas automatizadas deben verificarse antes de considerar certificada una revisión; la ejecución en hardware real también requiere validación.
 
 ## Presupuestos gráficos D3D9
 

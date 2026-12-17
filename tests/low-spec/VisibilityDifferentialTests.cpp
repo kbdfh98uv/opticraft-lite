@@ -1,5 +1,5 @@
 #include "pc/render/PcLegacySectionVisibility.h"
-#include "reference/VisibilityV07.h"
+#include "reference/VisibilityReference.h"
 #include <random>
 #include <algorithm>
 #include <cstdlib>
@@ -23,9 +23,9 @@ int main(){
     const auto initial=cases.size();
     for(std::size_t i=0;i<initial;++i){auto c=cases[i];for(auto& b:c)if(b)b=1+rng()%255;cases.push_back(c);}
     std::vector<int> counts;for(auto& c:cases)counts.push_back(std::count_if(c.begin(),c.end(),[](auto b){return b!=0;}));
-    for(size_t i=0;i<cases.size();++i){VisibilityV07 a;PcLegacySectionVisibility b;a.build(cases[i],counts[i]);b.build(cases[i],counts[i]);for(int f=-1;f<=6;++f)if(a.visibleFacesFrom(f)!=b.visibleFacesFrom(f))std::abort();}
+    for(size_t i=0;i<cases.size();++i){VisibilityReference a;PcLegacySectionVisibility b;a.build(cases[i],counts[i]);b.build(cases[i],counts[i]);for(int f=-1;f<=6;++f)if(a.visibleFacesFrom(f)!=b.visibleFacesFrom(f))std::abort();}
     volatile unsigned checksum=0;
     auto bench=[&](auto tag){auto start=std::chrono::steady_clock::now();for(int rep=0;rep<8;++rep)for(size_t i=0;i<cases.size();++i){decltype(tag) v;v.build(cases[i],counts[i]);checksum+=v.visibleFacesFrom(rep%6);}return std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count();};
-    double old=bench(VisibilityV07{}),now=bench(PcLegacySectionVisibility{});
+    double old=bench(VisibilityReference{}),now=bench(PcLegacySectionVisibility{});
     std::cout<<cases.size()<<" exact visibility comparisons; old "<<old<<" ms; new "<<now<<" ms; checksum "<<checksum<<'\n';
 }

@@ -1,4 +1,4 @@
-#include "VisibilityV07.h"
+#include "VisibilityReference.h"
 
 #if PLATFORM_PC_LEGACY
 
@@ -26,12 +26,12 @@ namespace
     }
 }
 
-VisibilityV07::VisibilityV07()
+VisibilityReference::VisibilityReference()
 {
     setAllVisible();
 }
 
-void VisibilityV07::build(
+void VisibilityReference::build(
     const std::array<std::uint8_t, kCellCount> &opaqueCells, int opaqueCount)
 {
     visibleByFace.fill(0);
@@ -108,19 +108,19 @@ void VisibilityV07::build(
     }
 }
 
-std::uint8_t VisibilityV07::visibleFacesFrom(int face) const
+std::uint8_t VisibilityReference::visibleFacesFrom(int face) const
 {
     if (face < 0 || face >= kFaceCount)
         return kAllFaces;
     return visibleByFace[static_cast<std::size_t>(face)];
 }
 
-void VisibilityV07::setAllVisible()
+void VisibilityReference::setAllVisible()
 {
     visibleByFace.fill(kAllFaces);
 }
 
-void VisibilityV07::setComponentVisible(std::uint8_t faces)
+void VisibilityReference::setComponentVisible(std::uint8_t faces)
 {
     for (int face = 0; face < kFaceCount; ++face)
     {

@@ -78,7 +78,7 @@ target_compile_features(LowSpecTelemetryTests PRIVATE cxx_std_17)
 target_include_directories(LowSpecTelemetryTests PRIVATE ../../src)
 add_test(NAME LowSpecTelemetryTests COMMAND LowSpecTelemetryTests)
 
-add_executable(LowSpecVisibilityTests VisibilityDifferentialTests.cpp reference/VisibilityV07.cpp ../../src/pc/render/PcLegacySectionVisibility.cpp)
+add_executable(LowSpecVisibilityTests VisibilityDifferentialTests.cpp reference/VisibilityReference.cpp ../../src/pc/render/PcLegacySectionVisibility.cpp)
 target_compile_features(LowSpecVisibilityTests PRIVATE cxx_std_17)
 target_compile_definitions(LowSpecVisibilityTests PRIVATE PLATFORM_PC=1 PLATFORM_PC_LEGACY=1)
 target_include_directories(LowSpecVisibilityTests PRIVATE ../../src)

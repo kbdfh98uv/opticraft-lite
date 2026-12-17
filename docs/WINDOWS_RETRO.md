@@ -12,7 +12,7 @@ No confundir el perfil PC Legacy (GPU lenta y SSE2) con retrocompatibilidad del 
 Windows 95 y 3.1 quedan fuera del objetivo actual. El perfil retro no
 sustituye el build principal ni promete el mismo rendimiento en PCs antiguas.
 
-## Prueba XP v0.13.6
+## Prueba XP
 
 En un **host moderno** con herramientas y dependencias preparadas:
 
@@ -39,14 +39,14 @@ incluido mediante un ID de aplicación de entorno. La red de juego nativa
 permanece, pero el multijugador no está certificado. No se introducen
 alternativas HTTP inseguras para sustituir HTTPS.
 El subsistema PE solicitado es 5.1 y se declaran WINVER/_WIN32_WINNT=0x0501
-en juego y launcher. La telemetría PSAPI es opcional y se consulta dinámicamente; la detección
+en el ejecutable del juego. La telemetría PSAPI es opcional y se consulta dinámicamente; la detección
 de RAM usa GlobalMemoryStatus si falta la API extendida. Direct3DCreate9
 se resuelve desde la DLL del sistema al solicitar D3D9. **Ninguna de estas opciones fuerza
 a un runtime moderno, GLFW o libstdc++ a funcionar en XP.**
 Es posible que la compilación con la toolchain actual falle; no se ha ejecutado
 en Win32 ni probado en una VM. La ruta normal conserva sus bibliotecas y ajustes.
 
-## Prueba Windows 98 SE v0.13.6
+## Prueba Windows 98 SE
 
 En un host moderno, con la toolchain y las dependencias ya preparadas:
 
@@ -56,7 +56,7 @@ cd C:\opticraft-lite
 ```
 
 El preset `gcc32-retro-win98-probe` utiliza sus propios directorios
-build y bin. Solicita PE 4.0, desactiva audio, mandos y launcher moderno,
+build y bin. Solicita PE 4.0, desactiva audio y mandos,
 y utiliza APIs ANSI en archivos, ubicación de recursos y metadatos de
 almacenamiento. Usa una instalación portable: nombres ASCII y rutas por
 debajo de MAX_PATH. MoveFileA no sustituye destinos existentes; el backend
@@ -109,8 +109,8 @@ PE32. Una carpeta de DLL x86 obtenida legalmente de la VM real de destino
 permite comprobar los exports directos sin subir archivos del sistema:
 
 ```powershell
-py -3 scripts/audit_retro_pe.py bin/gcc32-retro-xp-probe/OptiCraft.exe bin/gcc32-retro-xp-probe/OptiCraftLauncher.exe
-py -3 scripts/audit_retro_pe.py bin/gcc32-retro-xp-probe/OptiCraft.exe bin/gcc32-retro-xp-probe/OptiCraftLauncher.exe --reference-dlls "D:\XP-reference\system32" --recursive
+py -3 scripts/audit_retro_pe.py bin/gcc32-retro-xp-probe/OptiCraft.exe
+py -3 scripts/audit_retro_pe.py bin/gcc32-retro-xp-probe/OptiCraft.exe --reference-dlls "D:\XP-reference\system32" --recursive
 ```
 
 No copies DLL modernas sobre System32 de Windows antiguo. Si falta una DLL
@@ -136,7 +136,7 @@ solo OptiCraft.exe.
 Pasos de aceptación (pendientes):
 1. Compilar y auditar ambos EXE.
 2. En VM XP SP3 x86 aislada (sin exponer el sistema obsoleto a Internet), iniciar
-   `--help`, launcher `--self-test`, y prueba `--d3d9-smoke` con driver D3D9.
+   `OptiCraft.exe --help` y probar `--d3d9-smoke` con un driver D3D9.
 3. Arrancar con assets locales legítimos y proto.pak; crear, guardar y recargar
    un mundo de prueba, medir RAM y FPS, verificar entrada y minimizar/restaurar.
 4. Rehabilitar sonido mediante una salida de época y después mando, si procede.
@@ -152,6 +152,6 @@ Win32 simulado: directorios, tamaños de 64 bits, fallos de apertura/lectura,
 renombrado sin sobrescritura, listado incompleto y memoria opcional. No
 es una prueba de guest ni un benchmark de FPS.
 
-En 0.13.6 las pruebas de servicios retro sin TLS/IPC y seis escenarios del
+Las pruebas de servicios retro sin TLS/IPC y seis escenarios del
 diagnóstico Win32/GDI simulado verifican comportamiento de control; las seis
 pruebas del auditor incluyen dependencias transitivas, forwards y ciclos.

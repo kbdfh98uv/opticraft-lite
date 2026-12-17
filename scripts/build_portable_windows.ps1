@@ -68,8 +68,8 @@ try {
         }
     }
     $readmePath = Join-Path $ProjectRoot "README_LOW_SPEC.md"
-    if (-not (Select-String -LiteralPath $readmePath -Pattern "v0\.13\.7" -Quiet)) {
-        throw "This is not the expected OptiCraft Lite v0.13.7 source archive."
+    if (-not (Select-String -LiteralPath $readmePath -Pattern "^# Compilar y ejecutar OptiCraft Lite" -Quiet)) {
+        throw "The source archive does not contain the expected OptiCraft Lite build guide."
     }
 
     $Workspace = [System.IO.Path]::GetFullPath($Workspace)

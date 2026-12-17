@@ -6,7 +6,7 @@
 - `src/pc/render/`: terreno compacto, materiales, visibilidad Legacy.
 - `src/platform/world/`: política de distancia y otros límites compartidos.
 - `src/net/minecraft/src/`: lógica de juego, chunks, guardado, red y protocolos.
-- `tests/low-spec/`: pruebas CTest del renderer y del perfil de bajo consumo, mocks D3D9/Windows y referencias diferenciales. Las referencias de v0.7 son necesarias para los tests; no eliminarlas por ser antiguas.
+- `tests/low-spec/`: pruebas CTest del renderer y del perfil de bajo consumo, mocks D3D9/Windows y referencias diferenciales. Las implementaciones de referencia independientes son necesarias para los tests diferenciales; no eliminarlas.
 - `scripts/`: dependencias, empaquetado, protocolos, telemetría y pruebas Python.
 - `src/ps2/`, `src/wii/`, `src/3ds/` y toolchains: código heredado útil como referencia de optimización y para sistemas compartidos. No se ha retirado.
 
@@ -28,13 +28,13 @@ El motor lee `OPTICRAFT_D3D9_PROFILE` como un único dígito de `0` a `3`. Los n
 - Nibble planes Legacy de 2.048 bytes (metadatos, luz de bloque, cielo y Add opcional) representan valores uniformes 0/15 sin asignación privada. Escritura distinta materializa datos. Compacción en importaciones masivas y limpieza de cielo, no tras cada escritura. Serialización const con buffers compartidos, formato guardado/red intacto. Tres planos uniformes ahorran 6.144 bytes por sección; 1.000 secciones, 5,859 MiB de payload, no RAM total.
 - Atlas de terreno/ítems de baja precisión en PS2/PSP: A4R4G4B4, fallback A8R8G8B8. Cuantización redondeada, alfa extremo preservado, error máximo 8 por canal. 256×256 sin mipmaps: 128 frente a 256 KiB. Fuentes y texturas de alta precisión permanecen en 32 bits. Validación de bounds, pitch y actualización, invalidación de estados. Caché de píxeles Legacy conserva el atlas de ítems hasta su consumo.
 - Terreno compacto: 4 vértices de 24 bytes por cara en lugar de 6 (96 frente a 144); índice compartido mantiene triangulación, UV, luz, color y winding. Cuadrícula horizontal 5×5/7×7/9×9, cinco secciones verticales. Radios de caché/descarga 5/6 conservados; no cambia retención de red.
-- Oclusión v0.8: semillas de aire solo en caras fronterizas; una componente conectada a las seis caras permite detener la búsqueda. Se escribe cada entrada de cola antes de leer. Matriz de visibilidad equivalente a v0.7 en los tests diferenciales.
+- Oclusión por conectividad: semillas de aire solo en caras fronterizas; una componente conectada a las seis caras permite detener la búsqueda. Se escribe cada entrada de cola antes de leer. Matriz de visibilidad equivalente a la implementación independiente de referencia en los tests diferenciales.
 
 ## Opciones experimentales
 
 Ambas están desactivadas por defecto; comparar por separado y juntas. No confundir solicitud de una opción en telemetría con activación efectiva.
 
-- **Greedy meshing** (`OPTICRAFT_D3D9_GREEDY=1`): une caras coplanares opacas compactas con iguales textura, orientación UV, color y luz. Hasta cuatro materiales por sección, mínimo 16 caras de ahorro por material, tiles repetibles individuales de 16×16 (hasta 256; 256 KiB de píxeles ARGB8888 más overhead). Puede reducir 256 caras uniformes a una, pero cambios de textura y pérdida de detalle de atlas HD pueden perjudicar el resultado. Mantiene caras no elegibles y fallback si falla captura/preparación; actualización de tile rechazada puede mostrar datos anteriores hasta reintento. v0.8 descarta materiales sin ahorro suficiente antes de ordenar y restringe el barrido a su caja de caras.
+- **Greedy meshing** (`OPTICRAFT_D3D9_GREEDY=1`): une caras coplanares opacas compactas con iguales textura, orientación UV, color y luz. Hasta cuatro materiales por sección, mínimo 16 caras de ahorro por material, tiles repetibles individuales de 16×16 (hasta 256; 256 KiB de píxeles ARGB8888 más overhead). Puede reducir 256 caras uniformes a una, pero cambios de textura y pérdida de detalle de atlas HD pueden perjudicar el resultado. Mantiene caras no elegibles y fallback si falla captura/preparación; actualización de tile rechazada puede mostrar datos anteriores hasta reintento. La implementación descarta materiales sin ahorro suficiente antes de ordenar y restringe el barrido a su caja de caras.
 - **GUI nativa** (`OPTICRAFT_D3D9_NATIVE_GUI=1`): target 3D reducido y escalado al backbuffer nativo antes de HUD; no para anaglifo/pantalla dividida. Reutiliza superficies y las libera al reset. Si falla target/blit, desactiva la ruta durante esa sesión y puede volver a resolución nativa. Usa VRAM adicional. Sin esta opción, los builds para PS2/PSP limitan todo el framebuffer a 640×360 / 480×272 preservando proporción (por ejemplo 480×270 en 1080p); mapea cursor al tamaño efectivo, evita Reset redundante y 1×1 al minimizar.
 
 ## Selección del renderer PC

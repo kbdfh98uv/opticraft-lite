@@ -7,7 +7,7 @@
 #include <array>
 #include <cstdint>
 
-class VisibilityV07
+class VisibilityReference
 {
 public:
     static constexpr int kSectionSize = 16;
@@ -15,7 +15,7 @@ public:
     static constexpr int kFaceCount = 6;
     static constexpr std::uint8_t kAllFaces = (1u << kFaceCount) - 1u;
 
-    VisibilityV07();
+    VisibilityReference();
 
     void build(const std::array<std::uint8_t, kCellCount> &opaqueCells, int opaqueCount);
     std::uint8_t visibleFacesFrom(int face) const;
