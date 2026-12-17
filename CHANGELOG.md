@@ -5,6 +5,7 @@ Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanec
 ## 0.13.7 — selección D3D9 predeterminada y validación previa a merge
 
 - Windows x86 Legacy selecciona D3D9 por defecto cuando no existe una preferencia guardada. Los builds PC que no soportan D3D9 conservan OpenGL como valor predeterminado.
+- Launcher: nombres genéricos Equilibrado, Ligero, Muy ligero y Ultra ligero; se conservan las cuatro configuraciones, sus índices guardados y la compatibilidad de preferencias. README y arquitectura quedan sincronizados, y CTest comprueba nombres y parámetros.
 - Añadidas pruebas CTest para verificar la selección predeterminada y la normalización de una petición D3D9 en perfiles Legacy y Standard.
 - La CI Windows x86 se ejecuta también en pull requests hacia main.
 - Eliminada la referencia obsoleta al submódulo quirc, que no es utilizado ni restaurado por el build PC de Lite.
