@@ -151,8 +151,6 @@ Platform targets deliberately select one implementation for each public backend.
 
 CMake 3.21 or newer is required. Presets are defined in `CMakePresets.json`.
 
-### Upstream dependency reference
-
 ### Submodules
 
 The seven dependencies in `.gitmodules` are tracked as pinned gitlinks under `external/`. Clone the repository with submodules initialized:
