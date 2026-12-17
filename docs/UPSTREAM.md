@@ -151,13 +151,21 @@ Platform targets deliberately select one implementation for each public backend.
 
 CMake 3.21 or newer is required. Presets are defined in `CMakePresets.json`.
 
-Dependencies live under `external/` as **pinned git submodules**, so a working checkout needs the `--recurse-submodules` flag (or run `git submodule update --init --recursive` in an existing clone):
+### Upstream dependency reference
+
+The clone command and version list below are retained from the upstream documentation. They do not describe the current `opticraft-lite` checkout: its `external/` tree tracks only `glad`, while `.gitmodules` lists URLs for six other dependencies without corresponding gitlinks in the current Git tree.
 
 ```sh
 git clone --recurse-submodules <repo-url>
 ```
 
-The pins: `GLFW` at `3.5.1`, `openal-soft` at `1.25.2`, `SDL3` at `release-3.4.18`, `zlib` at `v1.3.1`, `mbedtls` at `v3.6.7` (which itself carries a nested `framework` submodule — the recursive flag covers it), plus `stb` and `quirc` at their current upstream tips. The one non-submodule is `external/glad`: it is generated loader output with no upstream repository, so it stays vendored.
+The upstream documentation records `GLFW` at `3.5.1`, `openal-soft` at `1.25.2`, `SDL3` at `release-3.4.18`, `zlib` at `v1.3.1`, `mbedtls` at `v3.6.7` (with a nested `framework` submodule), plus `stb` and `quirc`. Treat these as upstream references, not as a list of dependencies checked out in this fork.
+
+### Dependencies in this fork
+
+The low-spec Windows build restores six dependencies from `https://github.com/erluza/OptiCraftHeritage` at commit `5692302d45474beafa0c0ed5428a8ef570c96508`. Run `python scripts/prepare_low_spec_deps.py` from the repository root. `scripts/low_spec_preflight.py` defines the required files; its list includes zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS and stb, but not quirc. The portable Windows script and `.github/workflows/low-spec-windows.yml` use this restoration path.
+
+The general multi-platform workflow, `.github/workflows/build.yml`, checks out with `submodules: recursive` but does not run `prepare_low_spec_deps.py`. That workflow therefore has a different dependency setup; the low-spec restoration procedure should not be assumed to prepare it.
 
 Game code uses bare includes such as `#include "Minecraft.h"`, resolved against `src/net/minecraft/src`. Console toolchain files add that include path themselves.
 
@@ -239,8 +247,8 @@ The `gcc-*` presets are MinGW/Windows-specific. On Linux and macOS use a plain C
 ```sh
 cmake -B build/release -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
-  -DMC_LOG_LEVEL=2 \
-cmake --build build/release
+  -DMC_LOG_LEVEL=2
+cmake --build build/release --parallel
 ```
 
 On macOS, add `-DCMAKE_OSX_ARCHITECTURES=<arm64|x86_64>` to select the target architecture.
@@ -278,7 +286,9 @@ cmake --preset wii-release
 cmake --build --preset wii-release
 ```
 
-Use `wii-debug` for a debug build and `wii-bringup` for the minimal hardware/toolchain bring-up target. The maintained wrapper `build wii.bat game` drives the release build; devkitPPC is found at `C:\devkitPro` or via `DEVKITPRO`.
+Use `wii-debug` for a debug build and `wii-bringup` for the minimal hardware/toolchain bring-up target. The Windows wrapper is `tools/build wii.bat game`; the Linux wrapper is `tools/unix/build wii.sh game`. devkitPPC is found at `C:\devkitPro` or via `DEVKITPRO`.
+
+The CMake build creates `bin/wii/sd/apps/OptiCraft`, copies `proto.pak` when it exists, and stages the Wii control-prompt overlay. It does not generate or copy `assets.pak`. Loose files under `data/assets` and `data/resources` are staged separately with `cmake --build build/wii-release --target wii-data`; the source directories must be supplied, and the normal build and current Wii CI job do not run that target. The runtime can read a mounted `assets.pak` and fall back to loose files for entries that are not in the archive.
 
 ### Nintendo 3DS
 
