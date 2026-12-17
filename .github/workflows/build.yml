@@ -553,8 +553,7 @@ jobs:
           mkdir dist
           if [ "${{ matrix.preset }}" = "gcc32-legacy-release" ]; then
             cp bin/gcc32-legacy-release/OptiCraft.exe dist/OptiCraft.exe
-            cp bin/gcc32-legacy-release/OptiCraftLauncher.exe dist/OptiCraftLauncher.exe
-            tar -C dist -czf "${{ matrix.exe }}.tar.gz" OptiCraft.exe OptiCraftLauncher.exe
+            tar -C dist -czf "${{ matrix.exe }}.tar.gz" OptiCraft.exe
           else
             cp bin/Release/OptiCraft.exe "dist/${{ matrix.exe }}"
             tar -C dist -czf "${{ matrix.exe }}.tar.gz" "${{ matrix.exe }}"

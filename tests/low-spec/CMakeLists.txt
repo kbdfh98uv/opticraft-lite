@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.21)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
-    project(OptiCraftLowSpecLauncher LANGUAGES C CXX)
+    project(OptiCraftLowSpecTests LANGUAGES C CXX)
     enable_testing()
 endif()
 add_executable(LowSpecProfileTests ProfileTests.cpp)
@@ -28,39 +28,6 @@ foreach(profile IN ITEMS Legacy Standard)
     endif()
     add_test(NAME LowSpecRenderBackend${profile}Tests COMMAND LowSpecRenderBackend${profile}Tests)
 endforeach()
-if(WIN32 AND NOT PC_RETRO_WIN98_PROBE AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR))
-    enable_language(RC)
-    configure_file(LauncherResources.rc.in "${CMAKE_CURRENT_BINARY_DIR}/LauncherResources.rc" @ONLY)
-    add_executable(OptiCraftLauncher WIN32
-        Launcher.cpp
-        LauncherCore.inl
-        LauncherIcons.inl
-        LauncherProfiles.inl
-        LauncherLayout.inl
-        LauncherDrawing.inl
-        LauncherWindow.inl
-        "${CMAKE_CURRENT_BINARY_DIR}/LauncherResources.rc"
-    )
-    target_compile_features(OptiCraftLauncher PRIVATE cxx_std_17)
-    target_compile_definitions(OptiCraftLauncher PRIVATE UNICODE _UNICODE)
-    target_include_directories(OptiCraftLauncher PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(OptiCraftLauncher PRIVATE user32 gdi32 shell32 msimg32 gdiplus ole32 uxtheme)
-    if(MINGW)
-        target_link_options(OptiCraftLauncher PRIVATE -static -static-libgcc -static-libstdc++)
-    endif()
-    if(PC_RETRO_XP_PROBE)
-        target_compile_definitions(OptiCraftLauncher PRIVATE
-            PC_RETRO_XP_PROBE=1 WINVER=0x0501 _WIN32_WINNT=0x0501)
-        target_link_options(OptiCraftLauncher PRIVATE
-            -Wl,--major-subsystem-version,5,--minor-subsystem-version,1)
-    endif()
-    if(TARGET OptiCraft)
-        add_custom_command(TARGET OptiCraftLauncher POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:OptiCraft>"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different "$<TARGET_FILE:OptiCraftLauncher>" "$<TARGET_FILE_DIR:OptiCraft>/OptiCraftLauncher.exe"
-            VERBATIM)
-    endif()
-endif()
 add_executable(LowSpecD3D9PolicyTests D3D9PolicyTests.cpp)
 target_compile_features(LowSpecD3D9PolicyTests PRIVATE cxx_std_17)
 target_include_directories(LowSpecD3D9PolicyTests PRIVATE ../../src)
@@ -179,8 +146,8 @@ set_tests_properties(LowSpecRetroOptionalServicesTests PROPERTIES
     ENVIRONMENT "OPTICRAFT_DISCORD_CLIENT_ID=test")
 
 if(NOT WIN32)
-    add_executable(LowSpecRetroNativeSmokeTests ../retro-native-smoke/RetroNativeSmokeMockTests.c)
+    add_executable(LowSpecRetroNativeSmokeTests ../../tools/retro-native-smoke/RetroNativeSmokeMockTests.c)
     target_compile_features(LowSpecRetroNativeSmokeTests PRIVATE c_std_99)
-    target_include_directories(LowSpecRetroNativeSmokeTests PRIVATE ../retro-native-smoke/mock-win32)
+    target_include_directories(LowSpecRetroNativeSmokeTests PRIVATE ../../tools/retro-native-smoke/mock-win32)
     add_test(NAME LowSpecRetroNativeSmokeTests COMMAND LowSpecRetroNativeSmokeTests)
 endif()

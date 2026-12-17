@@ -14,7 +14,6 @@ call "tools\build gcc - release32 - ultralowend.bat"
 if errorlevel 1 exit /b 1
 set "OUT=bin\gcc32-legacy-release"
 if not exist "%OUT%\OptiCraft.exe" exit /b 1
-if not exist "%OUT%\OptiCraftLauncher.exe" exit /b 1
 copy /Y "resources\proto\proto.pak" "%OUT%\" >nul
 if errorlevel 1 exit /b 1
 if not exist "%OUT%\assets.pak" if exist "salida\assets.pak" (
@@ -33,4 +32,4 @@ if not exist "%OUT%\assets.pak" (
 )
 py -3 scripts\package_low_spec.py
 if errorlevel 1 exit /b 1
-start "" "%~dp0%OUT%\OptiCraftLauncher.exe"
+start "" "%~dp0%OUT%\OptiCraft.exe"

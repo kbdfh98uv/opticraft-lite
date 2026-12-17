@@ -637,8 +637,8 @@ elseif(PC_LEGACY_BUILD)
     )
 endif()
 
-# Lightweight native Windows launcher and portable profile tests.
-add_subdirectory(tools/low-spec-launcher)
+# Portable low-spec engine tests.
+add_subdirectory(tests/low-spec)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/resources/proto/proto.pak")
     add_custom_command(TARGET OptiCraft POST_BUILD

@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
-      - 'tools/low-spec-launcher/**'
+      - 'tests/low-spec/**'
       - 'scripts/**'
       - 'cmake/**'
       - 'external/**'
@@ -17,7 +17,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
-      - 'tools/low-spec-launcher/**'
+      - 'tests/low-spec/**'
       - 'scripts/**'
       - 'cmake/**'
       - 'external/**'
@@ -58,22 +58,20 @@ jobs:
             mingw-w64-i686-gcc
             mingw-w64-i686-cmake
             mingw-w64-i686-ninja
-      - name: Build Windows x86 game and launcher
+      - name: Build Windows x86 game and low-spec tests
         shell: msys2 {0}
         run: |
           set -e
           cmake --preset gcc32-legacy-release -DCMAKE_MAKE_PROGRAM=ninja
           cmake --build --preset gcc32-legacy-release --parallel 2
           ctest --test-dir build/gcc32-legacy-release --output-on-failure
-      - name: Verify Windows loader (no assets or GPU required)
+      - name: Verify Windows game loader (no assets or GPU required)
         shell: pwsh
         run: |
           $out = (Resolve-Path bin/gcc32-legacy-release).Path
-          foreach ($item in @(@{Exe='OptiCraft.exe'; Arg='--help'}, @{Exe='OptiCraftLauncher.exe'; Arg='--self-test'})) {
-            $p = Start-Process -FilePath (Join-Path $out $item.Exe) -ArgumentList $item.Arg -WorkingDirectory $out -PassThru
-            if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Loader test timed out: $($item.Exe)" }
-            if ($p.ExitCode -ne 0) { throw "Loader test failed: $($item.Exe), code $($p.ExitCode)" }
-          }
+          $p = Start-Process -FilePath (Join-Path $out 'OptiCraft.exe') -ArgumentList '--help' -WorkingDirectory $out -PassThru
+          if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Game loader test timed out." }
+          if ($p.ExitCode -ne 0) { throw "Game loader test failed: $($p.ExitCode)" }
       - name: Validate and package executables without game assets
         shell: pwsh
         run: |

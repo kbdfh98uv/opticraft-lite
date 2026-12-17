@@ -11,6 +11,5 @@ set "LOW_SPEC_NONINTERACTIVE=1"
 call "tools\build gcc - release32 - ultralowend.bat"
 if errorlevel 1 exit /b 1
 if not exist "bin\gcc32-legacy-release\OptiCraft.exe" exit /b 1
-if not exist "bin\gcc32-legacy-release\OptiCraftLauncher.exe" exit /b 1
 echo Compilacion completada. Los recursos y mundos existentes no se han modificado por este script.
 exit /b 0

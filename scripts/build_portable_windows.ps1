@@ -217,12 +217,10 @@ ctest --test-dir build/gcc32-legacy-release --output-on-failure --parallel 1
 
 OUT="bin/gcc32-legacy-release"
 test -s "$OUT/OptiCraft.exe"
-test -s "$OUT/OptiCraftLauncher.exe"
 cp resources/proto/proto.pak "$OUT/proto.pak"
 
-echo "Checking that the game and launcher start their self-tests..."
+echo "Checking that the game starts..."
 "$OUT/OptiCraft.exe" --help
-"$OUT/OptiCraftLauncher.exe" --self-test
 
 echo "Verifying PE32 files and creating the no-assets package..."
 python scripts/package_low_spec.py --executables-only --output dist/OptiCraft-LowSpec-windows-x86-no-assets.zip

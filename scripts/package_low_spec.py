@@ -107,9 +107,9 @@ def main():
     p.add_argument('--executables-only', action='store_true', help='Package verified x86 PE images and protocol data without proprietary game assets.')
     args=p.parse_args()
     try:
-        paths=[args.bin/n for n in ('OptiCraft.exe','OptiCraftLauncher.exe','proto.pak')]
-        imports={f.name:verify_pe(f) for f in paths[:2]}
-        if verify_pak(paths[2],(b'proto/bedrock.ocproto',b'proto/java_393.ocproto'))!=27:raise ValueError('Expected 27 protocol tables')
+        paths=[args.bin/n for n in ('OptiCraft.exe','proto.pak')]
+        imports={'OptiCraft.exe':verify_pe(paths[0])}
+        if verify_pak(paths[1],(b'proto/bedrock.ocproto',b'proto/java_393.ocproto'))!=27:raise ValueError('Expected 27 protocol tables')
         if not args.executables_only:
             assets=args.bin/'assets.pak'
             verify_pak(assets,(b'assets/terrain.png',b'assets/gui/items.png',b'assets/font/default.png',b'assets/gui/gui.png',b'assets/gui/icons.png',b'assets/mob/char.png',b'assets/particles.png'))
