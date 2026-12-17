@@ -16,7 +16,7 @@ HANDLE gameProcess = nullptr;
 HFONT normalFont = nullptr, titleFont = nullptr, sectionFont = nullptr, buttonFont = nullptr;
 HBRUSH backgroundBrush = nullptr, cardBrush = nullptr, panelBrush = nullptr;
 bool nativeGuiChecked = false, greedyChecked = false, captureChecked = false, performanceChecked = false;
-constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_RECOMMEND=104, ID_DISTANCE=105, ID_WINDOW=106, ID_FOLDER=107;
+constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_DISTANCE=105, ID_WINDOW=106, ID_FOLDER=107;
 constexpr int ID_NATIVE_GUI=108, ID_GREEDY=109, ID_CAPTURE=110;
 constexpr int ID_TITLE=200, ID_SUBTITLE=201, ID_VERSION=202, ID_PROFILE_HEADING=203, ID_PROFILE_LABEL=204;
 constexpr int ID_SUMMARY=205, ID_ADVANCED_HEADING=206, ID_DISPLAY_HEADING=207, ID_DISTANCE_LABEL=208;
@@ -39,7 +39,15 @@ fs::path root() {
     return fs::path(std::wstring(path.data(), n)).parent_path();
 }
 void error(HWND hwnd, const wchar_t* message) { MessageBoxW(hwnd, message, L"OptiCraft Lite", MB_OK | MB_ICONERROR); }
-int selection() { LRESULT n = SendMessageW(selector, CB_GETCURSEL, 0, 0); return n >= 0 && n < 4 ? static_cast<int>(n) : 1; }
+int selectedProfileSetting() {
+    const LRESULT n = SendMessageW(selector, CB_GETCURSEL, 0, 0);
+    return n >= 0 && n <= static_cast<LRESULT>(lowSpec::profiles.size())
+        ? lowSpec::profileSettingFromComboIndex(static_cast<int>(n))
+        : lowSpec::automaticProfile;
+}
+int selection() {
+    return lowSpec::resolveProfileSelection(selectedProfileSetting(), recommendedProfile);
+}
 int selectedDistance() {
     if(!distanceSelector) return 0;
     const auto n=SendMessageW(distanceSelector,CB_GETCURSEL,0,0);
@@ -51,14 +59,18 @@ int selectedWindow() {
     return n>=0 && n<static_cast<LRESULT>(lowSpec::windowChoices.size()) ? static_cast<int>(n) : 0;
 }
 void updateSummary() {
-    const auto p = lowSpec::effectiveWindow(lowSpec::effectiveProfile(lowSpec::profiles[selection()],selectedDistance()),selectedWindow());
-    std::wstring s = std::to_wstring(p.width) + L" x " + std::to_wstring(p.height) + L" | " + std::to_wstring(p.distance) + L" bloques de vision\r\n";
+    const int activeProfile = selection();
+    const auto p = lowSpec::effectiveWindow(lowSpec::effectiveProfile(lowSpec::profiles[activeProfile],selectedDistance()),selectedWindow());
+    std::wstring s;
+    if (selectedProfileSetting() == lowSpec::automaticProfile)
+        s = L"Automatico: " + widen(lowSpec::profiles[activeProfile].name) + L" | ";
+    s += std::to_wstring(p.width) + L" x " + std::to_wstring(p.height) + L" | " + std::to_wstring(p.distance) + L" bloques de vision\r\n";
     s += p.detail ? L"Efectos ligeros y animaciones activas." : p.animation ? L"Efectos minimos, animaciones activas." : L"Efectos y animaciones minimos.";
-    s += selection() >= 2 ? L"\r\nD3D9 | Resolucion interna limitada" : L"\r\nDirect3D 9 obligatorio";
+    s += activeProfile >= 2 ? L"\r\nD3D9 | Resolucion interna limitada" : L"\r\nDirect3D 9 obligatorio";
     s += performanceChecked ? L" | Sin limite de FPS" : L" | 40 FPS";
     SetWindowTextW(summary, s.c_str());
-    if (nativeGui) EnableWindow(nativeGui, selection() >= 2);
-    if (greedy) EnableWindow(greedy, selection() >= 2);
+    if (nativeGui) EnableWindow(nativeGui, activeProfile >= 2);
+    if (greedy) EnableWindow(greedy, activeProfile >= 2);
 }
 void applyOptions(const fs::path& dir, const lowSpec::Profile& profile, bool fast) {
     fs::create_directories(dir);
@@ -99,7 +111,8 @@ void launch(HWND hwnd) {
             if (MessageBoxW(hwnd,L"Ya existe low-spec-perf.csv. Esta captura lo reemplazara. Continuar?",L"OptiCraft Lite",MB_YESNO|MB_ICONWARNING|MB_DEFBUTTON2)!=IDYES) return;
         }
         const auto p = lowSpec::effectiveWindow(lowSpec::effectiveProfile(lowSpec::profiles[selection()],selectedDistance()),selectedWindow());
-        const lowSpec::Preferences prefs{selection(), nativeGuiChecked, greedyChecked,
+        const int activeProfile = selection();
+        const lowSpec::Preferences prefs{selectedProfileSetting(), nativeGuiChecked, greedyChecked,
             captureChecked, performanceChecked, selectedDistance(), selectedWindow()};
         const auto prefTemp=dir / L"low-spec-profile.tmp";
         bool saved=false;
@@ -113,11 +126,11 @@ void launch(HWND hwnd) {
         applyOptions(dir / L".minecraft", p, prefs.performance);
         std::wstring cmd = L"\"" + exe.wstring() + L"\" --d3d9 --require-d3d9 --window-size " + std::to_wstring(p.width) + L"x" + std::to_wstring(p.height);
         // Child inherits only the selected graphics budget; no credentials are exported.
-        if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_PROFILE", std::to_wstring(selection()).c_str()))
+        if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_PROFILE", std::to_wstring(activeProfile).c_str()))
             throw std::runtime_error("No se pudo aplicar el perfil D3D9.");
-        if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_NATIVE_GUI", selection() >= 2 && nativeGuiChecked ? L"1" : L"0"))
+        if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_NATIVE_GUI", activeProfile >= 2 && nativeGuiChecked ? L"1" : L"0"))
             throw std::runtime_error("No se pudo aplicar la resolucion GUI.");
-        if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_GREEDY", selection() >= 2 && greedyChecked ? L"1" : L"0"))
+        if (!SetEnvironmentVariableW(L"OPTICRAFT_D3D9_GREEDY", activeProfile >= 2 && greedyChecked ? L"1" : L"0"))
             throw std::runtime_error("No se pudo aplicar greedy meshing.");
         if (!SetEnvironmentVariableW(L"OPTICRAFT_LOW_SPEC_CAPTURE", captureChecked ? L"1" : L"0"))
             throw std::runtime_error("No se pudo configurar la medicion.");
@@ -345,13 +358,14 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         control(hwnd,L"STATIC",L"Elige el punto de partida para tu equipo.",0,54,142,280,20,ID_PROFILE_LABEL);
 
         selector=control(hwnd,L"COMBOBOX",L"",CBS_DROPDOWNLIST|WS_VSCROLL|WS_TABSTOP,46,168,272,160,ID_PROFILE);
+        SendMessageW(selector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(L"Automatico"));
         for(auto& p:lowSpec::profiles)
             SendMessageW(selector,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(widen(p.name).c_str()));
 
         summary=control(hwnd,L"STATIC",L"",0,350,151,356,67,ID_SUMMARY);
         lowSpec::Preferences prefs;
         try { std::ifstream preference(root()/L"low-spec-profile.txt"); prefs=lowSpec::readPreferences(preference); } catch (...) {}
-        SendMessageW(selector,CB_SETCURSEL,prefs.profile,0);
+        SendMessageW(selector,CB_SETCURSEL,lowSpec::profileComboIndex(prefs.profile),0);
 
         nativeGuiChecked=prefs.nativeGui;
         greedyChecked=prefs.greedy;
@@ -385,16 +399,16 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         }
         SendMessageW(windowSelector,CB_SETCURSEL,prefs.window,0);
 
-        updateSummary();
         MEMORYSTATUSEX memory{}; memory.dwLength=sizeof(memory);
         const std::uint64_t ram=GlobalMemoryStatusEx(&memory)?memory.ullTotalPhys/(1024ull*1024ull):0;
         SYSTEM_INFO info{}; GetSystemInfo(&info);
         recommendedProfile=lowSpec::recommendProfile(ram,info.dwNumberOfProcessors);
         std::wstring advice=(ram?std::to_wstring(ram)+L" MiB RAM":L"RAM desconocida");
         advice+=L"  |  "+std::to_wstring(info.dwNumberOfProcessors)+L" hilos";
-        HWND adviceLabel=control(hwnd,L"STATIC",advice.c_str(),0,350,210,245,24,ID_ADVICE);
+        advice+=L"  |  Automatico: "+widen(lowSpec::profiles[recommendedProfile].name);
+        HWND adviceLabel=control(hwnd,L"STATIC",advice.c_str(),0,350,210,356,24,ID_ADVICE);
         SendMessageW(adviceLabel,WM_SETFONT,reinterpret_cast<WPARAM>(normalFont),TRUE);
-        control(hwnd,L"BUTTON",L"USAR SUGERIDO",WS_TABSTOP,598,207,112,31,ID_RECOMMEND);
+        updateSummary();
 
         status=control(hwnd,L"STATIC",L"Tus mundos y cuentas se conservan.",0,28,548,440,24,ID_STATUS);
         control(hwnd,L"STATIC",L"LISTO PARA JUGAR",0,28,578,300,18,ID_FOOTER);
@@ -473,17 +487,6 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
             if(id==ID_PERFORMANCE) updateSummary();
             return 0;
         }
-        if(id==ID_RECOMMEND && notification==BN_CLICKED) {
-            SendMessageW(selector,CB_SETCURSEL,recommendedProfile,0);
-            SendMessageW(distanceSelector,CB_SETCURSEL,0,0);
-            SendMessageW(windowSelector,CB_SETCURSEL,0,0);
-            // A conservative recommendation never turns on experimental paths.
-            setToggleValue(hwnd,ID_NATIVE_GUI,false);
-            setToggleValue(hwnd,ID_GREEDY,false);
-            setToggleValue(hwnd,ID_PERFORMANCE,false);
-            updateSummary();
-            return 0;
-        }
         if(id==ID_FOLDER && notification==BN_CLICKED) {
             try {
                 if(reinterpret_cast<INT_PTR>(ShellExecuteW(hwnd,L"open",root().c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)
@@ -524,10 +527,16 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR args,int show) {
         lowSpec::Preferences p{3,true,false,true,false,48,1};
         lowSpec::writePreferences(saved,p);
         const auto q=lowSpec::readPreferences(saved);
+        lowSpec::Preferences automatic;
+        std::stringstream automaticSaved;
+        lowSpec::writePreferences(automaticSaved,automatic);
+        const auto automaticRoundTrip=lowSpec::readPreferences(automaticSaved);
         return q.profile==3 && q.nativeGui && !q.greedy && q.capture && !q.performance && q.distance==48 && q.window==1 &&
             lowSpec::effectiveWindow(lowSpec::profiles[3],q.window).width==320 &&
             lowSpec::effectiveProfile(lowSpec::profiles[3],q.distance).distance==48 &&
             lowSpec::recommendProfile(512,2)==3 &&
+            automaticRoundTrip.profile==lowSpec::automaticProfile &&
+            lowSpec::resolveProfileSelection(automaticRoundTrip.profile,2)==2 &&
             lowSpec::profileOptions(lowSpec::profiles[3]).at("fpsLimit")=="2" ? 0 : 1;
     }
     // A second launcher cannot rewrite the same settings while a game is running.
