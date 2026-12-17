@@ -29,10 +29,21 @@ foreach(profile IN ITEMS Legacy Standard)
     add_test(NAME LowSpecRenderBackend${profile}Tests COMMAND LowSpecRenderBackend${profile}Tests)
 endforeach()
 if(WIN32 AND NOT PC_RETRO_WIN98_PROBE AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR))
-    add_executable(OptiCraftLauncher WIN32 Launcher.cpp)
+    enable_language(RC)
+    configure_file(LauncherResources.rc.in "${CMAKE_CURRENT_BINARY_DIR}/LauncherResources.rc" @ONLY)
+    add_executable(OptiCraftLauncher WIN32
+        Launcher.cpp
+        LauncherCore.inl
+        LauncherProfiles.inl
+        LauncherLayout.inl
+        LauncherDrawing.inl
+        LauncherWindow.inl
+        "${CMAKE_CURRENT_BINARY_DIR}/LauncherResources.rc"
+    )
     target_compile_features(OptiCraftLauncher PRIVATE cxx_std_17)
     target_compile_definitions(OptiCraftLauncher PRIVATE UNICODE _UNICODE)
-    target_link_libraries(OptiCraftLauncher PRIVATE user32 gdi32 shell32)
+    target_include_directories(OptiCraftLauncher PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(OptiCraftLauncher PRIVATE user32 gdi32 shell32 msimg32 gdiplus ole32)
     if(MINGW)
         target_link_options(OptiCraftLauncher PRIVATE -static -static-libgcc -static-libstdc++)
     endif()
