@@ -43,7 +43,7 @@ if(WIN32 AND NOT PC_RETRO_WIN98_PROBE AND (PC_LEGACY_BUILD OR CMAKE_SOURCE_DIR S
     target_compile_features(OptiCraftLauncher PRIVATE cxx_std_17)
     target_compile_definitions(OptiCraftLauncher PRIVATE UNICODE _UNICODE)
     target_include_directories(OptiCraftLauncher PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(OptiCraftLauncher PRIVATE user32 gdi32 shell32 msimg32 gdiplus ole32)
+    target_link_libraries(OptiCraftLauncher PRIVATE user32 gdi32 shell32 msimg32 gdiplus ole32 uxtheme)
     if(MINGW)
         target_link_options(OptiCraftLauncher PRIVATE -static -static-libgcc -static-libstdc++)
     endif()

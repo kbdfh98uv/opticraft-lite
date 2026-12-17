@@ -93,12 +93,20 @@ bool toggleValue(int id) {
 bool isToggleId(int id) { return id==ID_NATIVE_GUI||id==ID_GREEDY||id==ID_CAPTURE||id==ID_PERFORMANCE; }
 
 HWND control(HWND parent,const wchar_t* cls,const wchar_t* text,DWORD style,int x,int y,int w,int h,int id=0) {
-    DWORD flags=style;
+    DWORD flags=style,exStyle=0;
     if(lstrcmpW(cls,L"BUTTON")==0) flags=(flags&~0x0fUL)|BS_OWNERDRAW;
-    else if(lstrcmpW(cls,L"COMBOBOX")==0) flags|=CBS_OWNERDRAWFIXED|CBS_HASSTRINGS;
-    HWND c=CreateWindowExW(0,cls,text,WS_CHILD|WS_VISIBLE|flags,x,y,w,h,parent,
+    else if(lstrcmpW(cls,L"COMBOBOX")==0) {
+        flags|=CBS_OWNERDRAWFIXED|CBS_HASSTRINGS|CBS_NOINTEGRALHEIGHT;
+    } else if(lstrcmpW(cls,L"STATIC")==0) {
+        flags=(flags&~SS_TYPEMASK)|SS_OWNERDRAW;
+        exStyle=WS_EX_TRANSPARENT;
+    }
+    HWND c=CreateWindowExW(exStyle,cls,text,WS_CHILD|WS_VISIBLE|flags,x,y,w,h,parent,
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
-    if(c) SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(normalFont),TRUE);
+    if(c) {
+        SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(normalFont),TRUE);
+        if(lstrcmpW(cls,L"COMBOBOX")==0) SetWindowTheme(c,L"",L"");
+    }
     return c;
 }
 void addComboItem(HWND combo,const wchar_t* text) { SendMessageW(combo,CB_ADDSTRING,0,reinterpret_cast<LPARAM>(text)); }

@@ -18,7 +18,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         return HTCLIENT;
     }
     case WM_GETMINMAXINFO: {
-        auto* m=reinterpret_cast<MINMAXINFO*>(lp); m->ptMinTrackSize.x=900; m->ptMinTrackSize.y=650; return 0;
+        auto* m=reinterpret_cast<MINMAXINFO*>(lp); m->ptMinTrackSize.x=900; m->ptMinTrackSize.y=700; return 0;
     }
     case WM_CREATE: {
         normalFont=CreateFontW(-16,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,0,0,0,0,L"Segoe UI");
@@ -133,8 +133,10 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         return 0;
     }
     case WM_CTLCOLORSTATIC: {
-        HDC dc=reinterpret_cast<HDC>(wp); SetTextColor(dc,TEXT_SOFT); SetBkMode(dc,TRANSPARENT);
-        return reinterpret_cast<LRESULT>(GetStockObject(HOLLOW_BRUSH));
+        HDC dc=reinterpret_cast<HDC>(wp);
+        SetTextColor(dc,TEXT_SOFT);
+        SetBkColor(dc,BG);
+        return reinterpret_cast<LRESULT>(backgroundBrush?backgroundBrush:GetStockObject(BLACK_BRUSH));
     }
     case WM_CTLCOLOREDIT: {
         HDC dc=reinterpret_cast<HDC>(wp); SetTextColor(dc,TEXT); SetBkColor(dc,RGB(31,39,62));
@@ -150,6 +152,7 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
     }
     case WM_DRAWITEM: {
         const auto* item=reinterpret_cast<const DRAWITEMSTRUCT*>(lp);
+        if(item->CtlType==ODT_STATIC) { drawOwnerStatic(*item); return TRUE; }
         if(item->CtlType==ODT_BUTTON) { drawOwnerButton(*item); return TRUE; }
         if(item->CtlType==ODT_COMBOBOX) { drawOwnerCombo(*item); return TRUE; }
         return DefWindowProcW(hwnd,msg,wp,lp);
