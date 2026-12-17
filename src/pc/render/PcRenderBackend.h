@@ -16,6 +16,7 @@ enum class PcRenderBackendType
 PcRenderBackendType pcRenderBackendFromString(const std::string& value);
 const char* pcRenderBackendConfigName(PcRenderBackendType backend);
 const char* pcRenderBackendDisplayName(PcRenderBackendType backend);
+PcRenderBackendType pcRenderBackendDefault();
 bool pcRenderBackendIsSupported(PcRenderBackendType backend);
 
 void pcRenderBackendSetRequested(PcRenderBackendType backend);
