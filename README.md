@@ -2,7 +2,7 @@
 
 Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orientado a PC de bajos recursos. Motor nativo C/C++, experiencia de juego clásica, Direct3D 9 de función fija y launcher Win32 ligero. No necesita JVM para ejecutarse.
 
-**Estado: v0.13.2 en desarrollo.** Existe una ejecución Windows de v0.7.0 registrada por el usuario; la v0.13.2 tiene pruebas portables, pero aún no está certificada en Windows ni en el hardware objetivo.
+**Estado: v0.13.7 en desarrollo.** Las últimas ejecuciones registradas para v0.13.6 (Windows y validación portable) terminaron en fallo. Esta corrección añade pruebas automatizadas de selección de backend y habilita la CI Windows en pull requests; aún debe pasar CI y probarse en hardware real.
 
 ## Perfiles
 
