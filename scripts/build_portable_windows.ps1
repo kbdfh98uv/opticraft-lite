@@ -39,7 +39,7 @@ function Invoke-MsysCommand {
         & $Bash -lc $Command
         $nativeExit = $LASTEXITCODE
         if ($nativeExit -ne 0) {
-            throw "MSYS2 command failed with exit code $nativeExit: $Command"
+            throw "MSYS2 command failed with exit code ${nativeExit}: $Command"
         }
     }
     finally {
