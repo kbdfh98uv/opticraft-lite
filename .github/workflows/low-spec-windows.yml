@@ -13,6 +13,18 @@ on:
       - 'CMakeLists.txt'
       - 'CMakePresets.json'
       - '.github/workflows/low-spec-windows.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tools/low-spec-launcher/**'
+      - 'scripts/**'
+      - 'cmake/**'
+      - 'external/**'
+      - 'resources/proto/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - '.github/workflows/low-spec-windows.yml'
 concurrency:
   group: lowspec-windows-${{ github.ref }}
   cancel-in-progress: true

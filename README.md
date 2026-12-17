@@ -1,8 +1,8 @@
 # OptiCraft Lite
 
-Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orientado a PC de bajos recursos. Motor nativo C/C++, experiencia de juego clásica, Direct3D 9 de función fija y launcher Win32 ligero. No necesita JVM para ejecutarse.
+Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orientado a PC de bajos recursos. Motor nativo C/C++ y launcher Win32 ligero. En Windows x86 Legacy, Direct3D 9 de función fija es el renderer predeterminado; OpenGL sigue disponible como alternativa y el rasterizador por software es opcional. No necesita JVM para ejecutarse.
 
-**Estado: v0.13.2 en desarrollo.** Existe una ejecución Windows de v0.7.0 registrada por el usuario; la v0.13.2 tiene pruebas portables, pero aún no está certificada en Windows ni en el hardware objetivo.
+**Estado: v0.13.7 en desarrollo.** Las últimas ejecuciones registradas para v0.13.6 (Windows y validación portable) terminaron en fallo. Esta corrección añade pruebas automatizadas de selección de backend y habilita la CI Windows en pull requests; aún debe pasar CI y probarse en hardware real.
 
 ## Perfiles
 
@@ -14,6 +14,10 @@ Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orient
 | PSP extremo | 480×272 | 32 | 125 | No | 1 MiB |
 
 PS2 y PSP son nombres de perfiles de PC, no emuladores. Los cuatro perfiles usan el modo de 40 FPS por defecto; el launcher permite elegir el modo Rendimiento del motor sin esa espera específica, desactivan AA y luz dinámica. El launcher muestra una sugerencia conservadora basada en RAM física y procesadores lógicos, sin medir la GPU. La distancia de visión se puede ajustar independientemente entre 32, 48 y 64 bloques (la tabla indica los valores de perfil por defecto). La ventana inicial también admite tamaños independientes de 320×240 a 1280×720; no cambia los topes internos de PS2/PSP. Greedy meshing e interfaz nativa son opciones experimentales independientes en los perfiles extremos. El modo Legacy original también modifica aspectos de la simulación y generación local: usar copias de los mundos al probar.
+
+## Renderizador en PC
+
+En Windows x86 Legacy, si `options.txt` no contiene una preferencia `renderBackend`, el juego selecciona D3D9. El launcher fuerza `--d3d9 --require-d3d9`: si Direct3D 9 no puede inicializarse, muestra un error en lugar de cambiar de backend silenciosamente. Al ejecutar el EXE directamente, puede utilizarse OpenGL como fallback si no se solicita `--require-d3d9`. `--gl` selecciona OpenGL y `--software` el rasterizador por CPU.
 
 ## Compilar y jugar
 
