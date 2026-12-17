@@ -170,7 +170,7 @@ void drawOwnerButton(const DRAWITEMSTRUCT& item) {
     }
     if(id==ID_SECONDARY) {
         const int len=GetWindowTextLengthW(item.hwndItem);
-        std::vector<wchar_t> text(static_cast<std::size_t>(len)+1,L'\\0');
+        std::vector<wchar_t> text(static_cast<std::size_t>(len)+1);
         GetWindowTextW(item.hwndItem,text.data(),len+1);
         RECT label=r;
         if(len>=8 && text[0]==L'O') {
