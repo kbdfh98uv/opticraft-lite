@@ -6,7 +6,9 @@ void drawLauncherSurface(HDC dc,HWND hwnd) {
     if(backgroundBitmap) {
         Gdiplus::Graphics graphics(dc);
         graphics.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
-        graphics.DrawImage(backgroundBitmap,body.left,body.top,body.right-body.left,body.bottom-body.top);
+        graphics.DrawImage(backgroundBitmap,
+            static_cast<int>(body.left), static_cast<int>(body.top),
+            static_cast<int>(body.right-body.left), static_cast<int>(body.bottom-body.top));
         graphics.Flush(Gdiplus::FlushIntentionSync);
     } else FillRect(dc,&body,backgroundBrush);
     alphaPanel(dc,body,RGB(7,13,25),88,RGB(7,12,23),0);
@@ -32,12 +34,10 @@ void drawLauncherSurface(HDC dc,HWND hwnd) {
     SelectObject(dc,oldBrush); SelectObject(dc,old); DeleteObject(p);
 
     if(currentPage==Page::Home) {
-        RECT card{28,bodyTop+26,w-28,bodyTop+std::min(230,footer-bodyTop-20)};
-        alphaPanel(dc,card,RGB(11,17,31),115,RGB(78,86,111),14);
+        RECT card{28,bodyTop+22,w-28,bodyTop+226};
+        alphaPanel(dc,card,RGB(11,17,31),148,RGB(91,111,145),14);
         const int userX=std::max(48,w/22)+16;
-        drawUserIcon(dc,userX,bodyTop+40);
-        RECT bottomHint{36,footer-38,w-36,footer-8};
-        drawText(dc,L"Perfiles locales del launcher. Tus cuentas y mundos del juego se mantienen separados.",bottomHint,normalFont,TEXT_SOFT);
+        drawUserIcon(dc,userX,bodyTop+43);
     } else if(currentPage==Page::Settings) {
         RECT left{28,bodyTop+18,w/2-12,footer-18};
         RECT right{w/2+12,bodyTop+18,w-28,footer-18};
@@ -49,6 +49,41 @@ void drawLauncherSurface(HDC dc,HWND hwnd) {
     }
 }
 
+void drawOwnerStatic(const DRAWITEMSTRUCT& item) {
+    if(!item.hwndItem) return;
+    const int id=GetDlgCtrlID(item.hwndItem);
+    const int length=GetWindowTextLengthW(item.hwndItem);
+    if(length<=0) return;
+    std::vector<wchar_t> value(static_cast<std::size_t>(length)+1,L'\0');
+    GetWindowTextW(item.hwndItem,value.data(),length+1);
+    RECT r=item.rcItem;
+    HFONT font=normalFont;
+    COLORREF ink=TEXT_SOFT;
+    UINT flags=DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS|DT_NOPREFIX;
+    switch(id) {
+    case ID_HOME_HEADING:
+    case ID_SETTINGS_HEADING:
+    case ID_DISPLAY_HEADING:
+        font=sectionFont; ink=TEXT; break;
+    case ID_USER_HINT:
+        font=normalFont; ink=MUTED; break;
+    case ID_GRAPHICS_LABEL:
+    case ID_DISTANCE_LABEL:
+    case ID_WINDOW_LABEL:
+        font=buttonFont; ink=TEXT_SOFT; break;
+    case ID_SUMMARY:
+        font=normalFont; ink=TEXT; flags=DT_LEFT|DT_TOP|DT_WORDBREAK|DT_NOPREFIX; break;
+    case ID_ADVICE:
+        font=normalFont; ink=MUTED; break;
+    case ID_ABOUT_TEXT:
+        font=normalFont; ink=TEXT_SOFT; flags=DT_LEFT|DT_TOP|DT_WORDBREAK|DT_NOPREFIX; break;
+    case ID_STATUS:
+        font=normalFont; ink=TEXT_SOFT; break;
+    default:
+        font=normalFont; ink=TEXT_SOFT; break;
+    }
+    drawText(item.hDC,value.data(),r,font,ink,flags);
+}
 void drawOwnerCombo(const DRAWITEMSTRUCT& item) {
     RECT r=item.rcItem;
     const int count=static_cast<int>(SendMessageW(item.hwndItem,CB_GETCOUNT,0,0));
@@ -75,18 +110,16 @@ void drawOwnerCombo(const DRAWITEMSTRUCT& item) {
             drawText(item.hDC,text.data(),label,buttonFont,TEXT,DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
         }
     }
-    if(editPart) {
-        const int cx=r.right-19,cy=(r.top+r.bottom)/2;
-        line(item.hDC,cx-6,cy-2,cx,cy+4,TEXT_SOFT,2); line(item.hDC,cx,cy+4,cx+6,cy-2,TEXT_SOFT,2);
-    }
 }
 void drawOwnerButton(const DRAWITEMSTRUCT& item) {
     const int id=GetDlgCtrlID(item.hwndItem); RECT r=item.rcItem;
     const bool disabled=(item.itemState&ODS_DISABLED)!=0,pressed=(item.itemState&ODS_SELECTED)!=0,hot=(item.itemState&ODS_HOTLIGHT)!=0;
     if(id==ID_MINIMIZE||id==ID_MAXIMIZE||id==ID_CLOSE) { drawWindowGlyph(item.hDC,id,r,hot); return; }
     if(id==ID_HOME_TAB||id==ID_SETTINGS_TAB||id==ID_ABOUT_TAB) {
+        HBRUSH base=CreateSolidBrush(NAV); FillRect(item.hDC,&r,base); DeleteObject(base);
         const bool active=(id==ID_HOME_TAB&&currentPage==Page::Home)||(id==ID_SETTINGS_TAB&&currentPage==Page::Settings)||(id==ID_ABOUT_TAB&&currentPage==Page::About);
         if(active) { HBRUSH b=CreateSolidBrush(RGB(23,30,56)); FillRect(item.hDC,&r,b); DeleteObject(b); }
+        else if(hot) { HBRUSH b=CreateSolidBrush(RGB(25,34,57)); FillRect(item.hDC,&r,b); DeleteObject(b); }
         const COLORREF ink=active?RGB(107,190,255):TEXT_SOFT;
         drawTabIcon(item.hDC,id,r,ink);
         RECT label=r; label.left+=60;
@@ -128,7 +161,11 @@ void drawOwnerButton(const DRAWITEMSTRUCT& item) {
         line(item.hDC,cx-3,cy-5,cx-3,cy+9,TEXT,1); line(item.hDC,cx+3,cy-5,cx+3,cy+9,TEXT,1); return;
     }
     if(id==ID_PLAY) {
-        POINT triangle[]={{r.left+std::max(28,(r.right-r.left)/2-112),r.top+(r.bottom-r.top)/2-18},{r.left+std::max(28,(r.right-r.left)/2-112),r.top+(r.bottom-r.top)/2+18},{r.left+std::max(52,(r.right-r.left)/2-76),r.top+(r.bottom-r.top)/2}};
+        POINT triangle[]={
+            {r.left+std::max<LONG>(28L,(r.right-r.left)/2-112L),r.top+(r.bottom-r.top)/2-18L},
+            {r.left+std::max<LONG>(28L,(r.right-r.left)/2-112L),r.top+(r.bottom-r.top)/2+18L},
+            {r.left+std::max<LONG>(52L,(r.right-r.left)/2-76L),r.top+(r.bottom-r.top)/2}
+        };
         HBRUSH white=CreateSolidBrush(RGB(255,255,255)); HGDIOBJ old=SelectObject(item.hDC,white); Polygon(item.hDC,triangle,3); SelectObject(item.hDC,old); DeleteObject(white);
         RECT label=r; label.left=(r.left+r.right)/2-60; drawText(item.hDC,L"Jugar",label,titleFont,ink,DT_LEFT|DT_VCENTER|DT_SINGLELINE); return;
     }
