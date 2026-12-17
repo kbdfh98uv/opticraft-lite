@@ -18,10 +18,12 @@ jobs:
         include:
           - platform: Windows x64
             artifact: opticraft-windows-x64
-            filename: OptiCraft.exe
+            executable: OptiCraft.exe
+            archive: OptiCraft-Windows-x64.tar.gz
           - platform: Linux x64
             artifact: opticraft-linux-x64
-            filename: OptiCraft
+            executable: OptiCraft
+            archive: OptiCraft-Linux-x64.tar.gz
     steps:
       - name: Download ${{ matrix.artifact }} artifact
         uses: dawidd6/action-download-artifact@v24
@@ -31,10 +33,17 @@ jobs:
           workflow_conclusion: success
           branch: main
           name: ${{ matrix.artifact }}
-      - name: Upload executable to release
+      - name: Package executable and protocol data
+        run: |
+          executable="$(find . -type f -name '${{ matrix.executable }}' -print -quit)"
+          test -n "$executable"
+          package_dir="$(mktemp -d)"
+          cp "$executable" "$package_dir/"
+          protocol_file="$(dirname "$executable")/proto.pak"
+          if [ -f "$protocol_file" ]; then cp "$protocol_file" "$package_dir/"; fi
+          tar -czf "${{ matrix.archive }}" -C "$package_dir" .
+      - name: Upload to release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          file="$(find . -type f -name '${{ matrix.filename }}' -print -quit)"
-          test -n "$file"
-          gh release upload "${{ github.event.release.tag_name }}" "$file" --repo "${{ github.repository }}" --clobber
+          gh release upload "${{ github.event.release.tag_name }}" "${{ matrix.archive }}" --repo "${{ github.repository }}" --clobber
