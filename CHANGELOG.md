@@ -2,6 +2,14 @@
 
 Cambios acumulados de OptiCraft Lite. Los informes individuales previos permanecen en el historial Git; las instrucciones vigentes están en [compilación](README_LOW_SPEC.md), [arquitectura](docs/ARCHITECTURE.md) y [validación](docs/VALIDATION.md).
 
+## 0.13.7 — selección D3D9 predeterminada y validación previa a merge
+
+- Windows x86 Legacy selecciona D3D9 por defecto cuando no existe una preferencia guardada. Los builds PC que no soportan D3D9 conservan OpenGL como valor predeterminado.
+- Añadidas pruebas CTest para verificar la selección predeterminada y la normalización de una petición D3D9 en perfiles Legacy y Standard.
+- La CI Windows x86 se ejecuta también en pull requests hacia main.
+- Eliminada la referencia obsoleta al submódulo quirc, que no es utilizado ni restaurado por el build PC de Lite.
+- Documentados el orden de selección del backend y el estado fallido de la CI anterior, sin atribuir causas no observadas.
+
 ## 0.13.6 — diagnóstico nativo y reducción de dependencias retro
 
 - XP/98: excluye Mbed TLS, CA bundle compilado y Discord IPC del perfil experimental; el transporte de juego de red no se elimina y la edición normal conserva las integraciones.
