@@ -125,7 +125,7 @@ HWND control(HWND parent,const wchar_t* cls,const wchar_t* text,DWORD style,int 
         reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),GetModuleHandleW(nullptr),nullptr);
     if(c) {
         SendMessageW(c,WM_SETFONT,reinterpret_cast<WPARAM>(normalFont),TRUE);
-        if(lstrcmpW(cls,L"COMBOBOX")==0) SetWindowTheme(c,L"",L"");
+        if(lstrcmpW(cls,L"COMBOBOX")==0) skinComboControl(c);
     }
     return c;
 }
