@@ -113,7 +113,11 @@ try {
     $archivePath = Join-Path $RunRoot "msys2-base.sfx.exe"
     Invoke-WebRequest -Uri $asset.browser_download_url -OutFile $archivePath -Headers $headers -UseBasicParsing
     $expectedHash = $null
-    if ($asset.digest -match "^sha256:([0-9a-fA-F]{64})$") {
+    $assetDigest = $null
+    if ($null -ne $asset.PSObject.Properties["digest"]) {
+        $assetDigest = $asset.digest
+    }
+    if ($assetDigest -match "^sha256:([0-9a-fA-F]{64})$") {
         $expectedHash = $Matches[1].ToLowerInvariant()
     } else {
         $checksumPath = Join-Path $RunRoot "msys2-base.sfx.exe.sha256"
