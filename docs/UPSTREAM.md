@@ -153,19 +153,19 @@ CMake 3.21 or newer is required. Presets are defined in `CMakePresets.json`.
 
 ### Upstream dependency reference
 
-The clone command and version list below are retained from the upstream documentation. They do not describe the current `opticraft-lite` checkout: its `external/` tree tracks only `glad`, while `.gitmodules` lists URLs for six other dependencies without corresponding gitlinks in the current Git tree.
+### Submodules
+
+The seven dependencies in `.gitmodules` are tracked as pinned gitlinks under `external/`. Clone the repository with submodules initialized:
 
 ```sh
 git clone --recurse-submodules <repo-url>
 ```
 
-The upstream documentation records `GLFW` at `3.5.1`, `openal-soft` at `1.25.2`, `SDL3` at `release-3.4.18`, `zlib` at `v1.3.1`, `mbedtls` at `v3.6.7` (with a nested `framework` submodule), plus `stb` and `quirc`. Treat these as upstream references, not as a list of dependencies checked out in this fork.
+The pinned repositories are zlib, stb, quirc, Mbed TLS, GLFW, OpenAL Soft and SDL3. Mbed TLS also contains the nested `framework` submodule. `external/glad` is tracked directly in this repository.
 
-### Dependencies in this fork
+The full multi-platform workflow, `.github/workflows/build.yml`, uses `submodules: recursive`, so it checks out these pinned revisions, including quirc. The 3DS full-game build uses quirc for its QR scanner (`cmake/3ds.cmake:110-123`).
 
-The low-spec Windows build restores six dependencies from `https://github.com/erluza/OptiCraftHeritage` at commit `5692302d45474beafa0c0ed5428a8ef570c96508`. Run `python scripts/prepare_low_spec_deps.py` from the repository root. `scripts/low_spec_preflight.py` defines the required files; its list includes zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS and stb, but not quirc. The portable Windows script and `.github/workflows/low-spec-windows.yml` use this restoration path.
-
-The general multi-platform workflow, `.github/workflows/build.yml`, checks out with `submodules: recursive` but does not run `prepare_low_spec_deps.py`. That workflow therefore has a different dependency setup; the low-spec restoration procedure should not be assumed to prepare it.
+The low-spec Windows workflow intentionally checks out without submodules and restores the six dependencies required by the PC build from `https://github.com/erluza/OptiCraftHeritage` at commit `5692302d45474beafa0c0ed5428a8ef570c96508`. Run `python scripts/prepare_low_spec_deps.py` from the repository root when using a source ZIP or a checkout without initialized submodules. `scripts/low_spec_preflight.py` lists zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS and stb; quirc is only needed by the 3DS target. Existing complete dependency directories are left untouched, while partial directories are rejected.
 
 Game code uses bare includes such as `#include "Minecraft.h"`, resolved against `src/net/minecraft/src`. Console toolchain files add that include path themselves.
 
