@@ -4,7 +4,7 @@ Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orient
 
 **Estado: v0.13.7 en desarrollo.** Las últimas ejecuciones registradas para v0.13.6 (Windows y validación portable) terminaron en fallo. Esta corrección añade pruebas automatizadas de selección de backend y habilita la CI Windows en pull requests; aún debe pasar CI y probarse en hardware real.
 
-## Perfiles
+## Perfiles gráficos manuales
 
 | Perfil | Ventana inicial | Visión (bloques) | Secciones gráficas | Animaciones | Caché de geometría |
 |---|---:|---:|---:|---|---:|
@@ -13,7 +13,7 @@ Fork de [OptiCraft Heritage](https://github.com/erluza/OptiCraftHeritage) orient
 | Muy ligero | 640×360 | 32 | 125 | No | 3 MiB |
 | Ultra ligero | 480×272 | 32 | 125 | No | 1 MiB |
 
-Los nombres identifican niveles de carga para PC y no representan modelos de hardware ni plataformas. Los cuatro perfiles usan el modo de 40 FPS por defecto; el launcher permite elegir el modo Rendimiento del motor sin esa espera específica, desactivan AA y luz dinámica. El launcher muestra una sugerencia conservadora basada en RAM física y procesadores lógicos, sin medir la GPU. La distancia de visión se puede ajustar independientemente entre 32, 48 y 64 bloques (la tabla indica los valores de perfil por defecto). La ventana inicial también admite tamaños independientes de 320×240 a 1280×720; no cambia los topes internos de los ports heredados. Greedy meshing e interfaz nativa son opciones experimentales independientes en los perfiles extremos. El modo Legacy original también modifica aspectos de la simulación y generación local: usar copias de los mundos al probar.
+Por defecto, el launcher usa el modo **Automático**: al iniciarse elige uno de estos cuatro perfiles según la RAM física y los procesadores lógicos detectados. La recomendación se vuelve a calcular al abrir el launcher; no mide la GPU ni garantiza FPS. Los cuatro nombres de la tabla son opciones manuales. Sus ajustes base mantienen el modo de 40 FPS, desactivan AA y luz dinámica. La distancia de visión se puede ajustar independientemente entre 32, 48 y 64 bloques (la tabla indica los valores de perfil por defecto). La ventana inicial también admite tamaños independientes de 320×240 a 1280×720; no cambia los topes internos de los ports heredados. Greedy meshing e interfaz nativa son opciones experimentales independientes en los perfiles extremos. El modo Legacy original también modifica aspectos de la simulación y generación local: usar copias de los mundos al probar.
 
 ## Renderizador en PC
 
