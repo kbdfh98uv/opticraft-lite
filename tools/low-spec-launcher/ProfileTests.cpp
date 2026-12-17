@@ -4,6 +4,28 @@
 void check(bool ok, const char* what) { if (!ok) { std::cerr << what << '\n'; std::exit(1); } }
 int main() {
     using namespace lowSpec;
+    constexpr std::array<const char*, 4> expectedNames{{
+        "Equilibrado", "Ligero", "Muy ligero", "Ultra ligero"
+    }};
+    constexpr std::array<int, 4> expectedWidths{{960, 640, 640, 480}};
+    constexpr std::array<int, 4> expectedHeights{{540, 360, 360, 272}};
+    constexpr std::array<int, 4> expectedDistances{{64, 48, 32, 32}};
+    constexpr std::array<bool, 4> expectedDetail{{true, false, false, false}};
+    constexpr std::array<bool, 4> expectedAnimation{{true, true, false, false}};
+    constexpr std::array<int, 4> expectedParticles{{1, 2, 2, 2}};
+    for (int i = 0; i < static_cast<int>(profiles.size()); ++i) {
+        const auto& p = profiles[static_cast<std::size_t>(i)];
+        check(std::string(p.name) == expectedNames[static_cast<std::size_t>(i)], "generic profile name");
+        check(p.width == expectedWidths[static_cast<std::size_t>(i)] &&
+              p.height == expectedHeights[static_cast<std::size_t>(i)] &&
+              p.distance == expectedDistances[static_cast<std::size_t>(i)] &&
+              p.detail == expectedDetail[static_cast<std::size_t>(i)] &&
+              p.animation == expectedAnimation[static_cast<std::size_t>(i)] &&
+              p.particles == expectedParticles[static_cast<std::size_t>(i)],
+              "profile settings unchanged");
+        for (int j = 0; j < i; ++j)
+            check(std::string(p.name) != profiles[static_cast<std::size_t>(j)].name, "unique profile names");
+    }
     std::string old="\xef\xbb\xbf" "renderBackend:opengl\r\nlastServer:localhost:25565\r\nkey_key.forward:17\nplayerName:Franco\nofRenderDistanceFine:256\nviewDistance:0\nrenderBackend:software\n";
     for (auto& p : profiles) {
         auto changes=profileOptions(p); auto merged=mergeOptions(old,changes);
