@@ -407,10 +407,10 @@ add_custom_target(wii-data
     VERBATIM
 )
 
-# The exact PS2 assets.pak has no Wii prompt atlas. Keep this Wii-only overlay
-# loose in data/assets so the pak stays byte-identical and the artwork can be
-# changed without a repack. Only this one file is copied on each build; the
-# full data/ tree remains the explicit wii-data target above.
+# The project reuses the PS2 assets.pak unchanged; it has no Wii prompt atlas.
+# Keep this Wii-only overlay loose in data/assets so the artwork can change
+# without repacking the shared archive. This is a packaging convention, not a
+# runtime requirement: missing pak entries can be read from loose files.
 set(WII_UI_OVERLAY "${CMAKE_SOURCE_DIR}/src/wii/assets/gui/buttons_wii.png")
 if(EXISTS "${WII_UI_OVERLAY}")
     add_custom_target(wii-ui-overlay ALL
