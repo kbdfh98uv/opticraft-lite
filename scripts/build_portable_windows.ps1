@@ -59,7 +59,7 @@ try {
     $RunRoot = Join-Path $Workspace ("run-" + $stamp + "-" + $PID)
     New-Item -ItemType Directory -Path $RunRoot | Out-Null
     $LogPath = Join-Path $Workspace ("portable-build-" + $stamp + ".log")
-    Start-Transcript -LiteralPath $LogPath -Force | Out-Null
+    Start-Transcript -Path $LogPath -Force | Out-Null
     $TranscriptStarted = $true
 
     Write-Host "OptiCraft Lite portable Windows x86 build"
@@ -184,7 +184,7 @@ test -s dist/OptiCraft-LowSpec-windows-x86-no-assets.zip
 echo "PORTABLE_BUILD_OK"
 '@
 
-    Set-Content -LiteralPath $runnerPath -Value $bash -Encoding ASCII
+    [System.IO.File]::WriteAllText($runnerPath, $bash.Replace("`r`n", "`n"), [System.Text.Encoding]::ASCII)
     $cygpath = Join-Path $msysRoot "usr\bin\cygpath.exe"
     $runnerPosix = & $cygpath -u $runnerPath
     if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($runnerPosix)) {
