@@ -10,9 +10,13 @@
 - `scripts/`: dependencias, empaquetado, protocolos, telemetría y pruebas Python.
 - `src/ps2/`, `src/wii/`, `src/3ds/` y toolchains: código heredado útil como referencia de optimización y para sistemas compartidos. No se ha retirado.
 
+## Perfiles gráficos y memoria
+
+Los cuatro renglones de la tabla son perfiles manuales. **Automático** no añade un quinto presupuesto: guarda un modo de selección y resuelve uno de los índices 0–3 con `recommendProfile(ramMiB, logicalCpus)` de `HardwareAdvice.h`. La recomendación se calcula al iniciar el launcher; usa RAM física y procesadores lógicos, no mide GPU. El valor 4 se reserva para Automático en `low-spec-profile.txt`; los valores anteriores 0–3 conservan su significado para no romper preferencias existentes.
+
 ## Render y memoria
 
-| Perfil | VB dinámico inicial | Caché de geometría (payload) | Lote máx. | Entradas |
+| Perfil manual | VB dinámico inicial | Caché de geometría (payload) | Lote máx. | Entradas |
 |---|---:|---:|---:|---:|
 | Equilibrado | 512 KiB | 12 MiB | 3 MiB | 12 |
 | Ligero | 256 KiB | 6 MiB | 2 MiB | 8 |
