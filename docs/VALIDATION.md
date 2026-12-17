@@ -30,6 +30,19 @@ cmake --build build/low-spec-sanitizers --parallel 2
 ctest --test-dir build/low-spec-sanitizers --output-on-failure
 ```
 
+## Compilación Linux
+
+Para Linux x64, con GCC, CMake, Ninja y las bibliotecas de desarrollo de OpenGL, X11 y ALSA:
+
+```sh
+python3 scripts/build_low_spec_proto.py
+cmake --preset linux-release
+cmake --build --preset linux-release --parallel 2
+ctest --test-dir build/linux-release --output-on-failure
+```
+
+El preset `linux32-legacy-release` activa el perfil PC Legacy en 32 bits. Requiere GCC multilib y bibliotecas de sistema de 32 bits; no se considera validado en todas las distribuciones hasta probarlo allí.
+
 ## Compilación Windows x86
 
 Desde una terminal MINGW32 con MinGW32, CMake y Ninja:
@@ -43,7 +56,7 @@ python scripts/package_low_spec.py --executables-only
 
 El empaquetador valida la estructura PE32 x86 del juego, las tablas de protocolo y, cuando corresponde, los recursos del paquete. Estas comprobaciones no demuestran compatibilidad con todas las DLL, controladores o versiones de Windows.
 
-La CI portable y el build Windows están definidos en `.github/workflows/low-spec-tests.yml` y `.github/workflows/low-spec-windows.yml`. Una ejecución correcta de CTest tampoco sustituye las pruebas físicas.
+La CI portable de Linux y el build Windows x86 están definidos en `.github/workflows/low-spec-tests.yml` y `.github/workflows/low-spec-windows.yml`. Una ejecución correcta de CTest tampoco sustituye las pruebas físicas.
 
 ## Pruebas en hardware
 

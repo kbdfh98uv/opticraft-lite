@@ -4,7 +4,7 @@
 //
 //   * audioWavDecodeS16       -- RIFF/WAVE blob -> interleaved s16 at the
 //     file's own rate/channels. Covers what scripts/ogg to wav emits for
-//     the consoles' asset tree (mono 22050 s16le) plus the plain PCM/float
+//     the PC audio asset tree (mono 22050 s16le) plus the plain PCM/float
 //     shapes a legacy desktop sound pack may carry (u8/s16/s24/s32 PCM,
 //     f32/f64 IEEE, WAVE_FORMAT_EXTENSIBLE wrapping either). Anything
 //     outside that envelope (ADPCM tags, missing chunks, ...) returns

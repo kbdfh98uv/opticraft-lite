@@ -59,7 +59,7 @@ cd opticraft-lite
 
 El BAT comprueba las herramientas y pregunta antes de generar los recursos. No instala MSYS2 ni paquetes por su cuenta. `BUILD-LOW-SPEC.bat` es la alternativa si ya tienes recursos o solo quieres compilar.
 
-El clon normal debe usar `--recurse-submodules` para inicializar las siete dependencias fijadas en `.gitmodules`, incluida `quirc` (requerida por el build 3DS). El flujo low-spec de Windows no descarga submódulos durante el checkout: `scripts/prepare_low_spec_deps.py` recupera las seis dependencias del build PC desde la revisión upstream `5692302d45474beafa0c0ed5428a8ef570c96508`: zlib, SDL3, GLFW, OpenAL Soft, Mbed TLS (incluye framework) y stb. Esto también se aplica al ZIP portable, que no trae el contenido de los submódulos. Las dependencias completas se dejan intactas; las instalaciones parciales se rechazan. `quirc` no forma parte del build PC. `external/glad` permanece vendorizado en el repositorio. Para usar una copia upstream limpia y exacta con dependencias:
+El clon normal debe usar `--recurse-submodules` para inicializar las seis dependencias fijadas en `.gitmodules`: zlib, stb, Mbed TLS (incluye su submódulo `framework`), GLFW, OpenAL Soft y SDL3. El flujo low-spec de Windows no descarga submódulos durante el checkout: `scripts/prepare_low_spec_deps.py` recupera esas seis dependencias desde la revisión upstream `5692302d45474beafa0c0ed5428a8ef570c96508`. Esto también se aplica al ZIP portable, que no trae el contenido de los submódulos. Las dependencias completas se dejan intactas; las instalaciones parciales se rechazan. `external/glad` permanece vendorizado en el repositorio. El proyecto se centra en Windows y Linux de PC. Para usar una copia upstream limpia y exacta con dependencias:
 
 ```powershell
 .\BUILD-LOW-SPEC.bat "C:\ruta\checkout-original"
@@ -99,7 +99,7 @@ El flujo manual no empaqueta ni garantiza que se hayan copiado los recursos. `BU
 
 ## 4. Arranque y diagnóstico
 
-Objetivo Windows: ejecutables Win32 x86/SSE2 con Direct3D 9. En `gcc32-legacy-release`, D3D9 es el backend predeterminado cuando no hay una preferencia `renderBackend` guardada; puedes exigir D3D9 al iniciar con `--d3d9 --require-d3d9`. Si D3D9 no inicia con ese requisito, el juego termina con un error visible. Al ejecutar el EXE directamente sin ese requisito, puede caer a OpenGL; `--gl` y `--software` permiten elegir esos backends explícitamente. El build conserva OpenGL como alternativa y no es D3D9-only. No se ha certificado la ejecución de esta revisión en Windows ni en todos los controladores. MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos; los perfiles XP/98 se describen en la sección 7. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada. El procesamiento de vértices por software no equivale al rasterizador completo por CPU.
+Objetivo Windows de bajo consumo: ejecutables Win32 x86/SSE2 con Direct3D 9. En `gcc32-legacy-release`, D3D9 es el backend predeterminado cuando no hay una preferencia `renderBackend` guardada; puedes exigir D3D9 al iniciar con `--d3d9 --require-d3d9`. Si D3D9 no inicia con ese requisito, el juego termina con un error visible. Al ejecutar el EXE directamente sin ese requisito, puede caer a OpenGL; `--gl` y `--software` permiten elegir esos backends explícitamente. El build conserva OpenGL como alternativa y no es D3D9-only. No se ha certificado la ejecución de esta revisión en Windows ni en todos los controladores. MSYS2 y las dependencias actuales también limitan la compatibilidad con sistemas antiguos; los perfiles XP/98 se describen en la sección 7. Si un controlador rechaza el dispositivo D3D9 con antialiasing, se reintenta sin AA y con profundidad D16 cuando está soportada. El procesamiento de vértices por software no equivale al rasterizador completo por CPU.
 
 
 En `bin/gcc32-legacy-release/` deben existir `OptiCraft.exe`, `assets.pak` y `proto.pak` (y `newfeatures.pak` si está disponible). Ejecuta `OptiCraft.exe` directamente. Los recursos y mundos existentes se conservan.
@@ -116,7 +116,19 @@ El diagnóstico realiza ocho Clear/Present en cada perfil; no certifica jugabili
 
 [LowSpec Windows x86](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-windows.yml) se ejecuta automáticamente en push a main y en pull requests hacia main cuando cambian fuentes o archivos de compilación relevantes; también admite Run workflow. Cancela ejecuciones antiguas del mismo ref para evitar trabajo duplicado; puede consumir minutos de Actions del repositorio. Restaura dependencias, compila, ejecuta CTest y comprueba la carga del juego con --help; produce un artefacto sin assets. No equivale a una prueba gráfica o de red. [LowSpec portable validation](https://github.com/kbdfh98uv/opticraft-lite/actions/workflows/low-spec-tests.yml) se ejecuta en push/PR o manualmente. Consultar los resultados de cada ejecución, no asumir que pasó.
 
-## 6. Windows retro (experimental)
+## 6. Linux x86 Legacy
+
+El preset `linux32-legacy-release` configura el perfil PC Legacy para sistemas Linux x86 de 32 bits. En una distribución Debian/Ubuntu amd64 se necesita un compilador multilib y las bibliotecas de desarrollo de 32 bits para OpenGL, X11 y ALSA. La instalación concreta de esos paquetes depende de la distribución.
+
+```sh
+python3 scripts/build_low_spec_proto.py
+cmake --preset linux32-legacy-release
+cmake --build --preset linux32-legacy-release --parallel 2
+```
+
+El ejecutable se genera en `bin/gcc32-legacy-release/OptiCraft`. Este preset está documentado, pero la compilación y ejecución en distintas distribuciones Linux deben validarse en cada entorno.
+
+## 7. Windows retro (experimental)
 
 Consulta [plan y prueba de Windows antiguos](docs/WINDOWS_RETRO.md). El preset
 `gcc32-retro-xp-probe` y `gcc32-retro-win98-probe` son **separados,
@@ -125,6 +137,6 @@ Win98 añade la capa ANSI y solicita i686/x87 sin SSE/SSE2. No sustituyen la com
 `BUILD-RETRO-NATIVE-SMOKE.bat` construye un diagnóstico Win32/GDI separado
 del juego, sin GLFW. No requiere packs ni CMake.
 
-## 7. Datos personales
+## 8. Datos personales
 
 El juego conserva opciones ajenas al perfil, crea options.low-spec.bak una vez y no borra mundos, servers.dat ni accounts.nbt. Para restaurar opciones, cerrar el juego y copiar el respaldo sobre options.txt. Nunca subir accounts.json/accounts.nbt, tokens ni mundos personales. Los recursos descargados, archivos de compilación y paquetes locales no deben versionarse.
