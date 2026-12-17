@@ -4,6 +4,25 @@
 void check(bool ok, const char* what) { if (!ok) { std::cerr << what << '\n'; std::exit(1); } }
 int main() {
     using namespace lowSpec;
+    Preferences defaults;
+    check(defaults.profile == automaticProfile, "automatic is the default profile mode");
+    check(profileComboIndex(automaticProfile) == 0, "automatic combo position");
+    check(profileSettingFromComboIndex(0) == automaticProfile, "automatic combo mapping");
+    for (int i = 0; i < automaticProfile; ++i) {
+        check(profileComboIndex(i) == i + 1, "manual combo position");
+        check(profileSettingFromComboIndex(i + 1) == i, "manual combo mapping");
+        check(resolveProfileSelection(i, 3) == i, "manual profile does not change");
+    }
+    for (int suggested = 0; suggested < automaticProfile; ++suggested)
+        check(resolveProfileSelection(automaticProfile, suggested) == suggested,
+              "automatic resolves to the hardware recommendation");
+    check(resolveProfileSelection(automaticProfile, 99) == 1,
+          "invalid recommendation uses safe fallback");
+    std::stringstream automaticSaved;
+    writePreferences(automaticSaved, defaults);
+    check(readPreferences(automaticSaved).profile == automaticProfile,
+          "automatic preference persists");
+
     constexpr std::array<const char*, 4> expectedNames{{
         "Equilibrado", "Ligero", "Muy ligero", "Ultra ligero"
     }};
@@ -52,6 +71,6 @@ int main() {
         std::istringstream data(value); auto p=readPreferences(data);
         check(p.profile==3 && !p.nativeGui && !p.greedy && !p.capture && !p.performance,"legacy or malformed preferences");
     }
-    std::istringstream bad("99 1 1 1 1"); check(readPreferences(bad).profile==1,"invalid profile");
+    std::istringstream bad("99 1 1 1 1"); check(readPreferences(bad).profile==automaticProfile,"invalid profile falls back to automatic");
     std::cout << "All four profile tests passed.\n";
 }
