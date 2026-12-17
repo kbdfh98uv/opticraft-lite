@@ -14,7 +14,7 @@ namespace {
 HWND selector, summary, status, play, nativeGui, greedy, capture, performance, distanceSelector, windowSelector;
 HANDLE gameProcess = nullptr;
 HFONT normalFont = nullptr, titleFont = nullptr, sectionFont = nullptr, buttonFont = nullptr;
-HBRUSH backgroundBrush = nullptr, panelBrush = nullptr;
+HBRUSH backgroundBrush = nullptr, cardBrush = nullptr, panelBrush = nullptr;
 bool nativeGuiChecked = false, greedyChecked = false, captureChecked = false, performanceChecked = false;
 constexpr int ID_PROFILE=100, ID_PLAY=101, ID_TIMER=102, ID_PERFORMANCE=103, ID_RECOMMEND=104, ID_DISTANCE=105, ID_WINDOW=106, ID_FOLDER=107;
 constexpr int ID_NATIVE_GUI=108, ID_GREEDY=109, ID_CAPTURE=110;
@@ -413,8 +413,12 @@ LRESULT CALLBACK wndProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         else if(id==ID_SUMMARY || id==ID_STATUS) ink=TEXT_SOFT;
         else if(id==ID_VERSION) ink=ACCENT;
         SetTextColor(dc,ink);
-        SetBkMode(dc,TRANSPARENT);
-        return reinterpret_cast<LRESULT>(GetStockObject(HOLLOW_BRUSH));
+        const bool onCard = id==ID_PROFILE_HEADING || id==ID_PROFILE_LABEL || id==ID_SUMMARY ||
+            id==ID_ADVANCED_HEADING || id==ID_DISPLAY_HEADING || id==ID_DISTANCE_LABEL ||
+            id==ID_WINDOW_LABEL || id==ID_ADVICE;
+        SetBkMode(dc,OPAQUE);
+        SetBkColor(dc,onCard?PANEL:BG);
+        return reinterpret_cast<LRESULT>(onCard?cardBrush:backgroundBrush);
     }
     case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLOREDIT: {
@@ -531,14 +535,16 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR args,int show) {
     if (!mutex) return 1;
     if (GetLastError() == ERROR_ALREADY_EXISTS) { CloseHandle(mutex); return 1; }
     backgroundBrush=CreateSolidBrush(BG);
+    cardBrush=CreateSolidBrush(PANEL);
     panelBrush=CreateSolidBrush(PANEL_ALT);
     WNDCLASSW wc{}; wc.lpfnWndProc=wndProc; wc.hInstance=instance; wc.lpszClassName=L"OptiCraftLowSpecLauncher"; wc.hCursor=LoadCursorW(nullptr,IDC_ARROW); wc.hbrBackground=backgroundBrush;
-    if(!RegisterClassW(&wc)) { DeleteObject(backgroundBrush); DeleteObject(panelBrush); CloseHandle(mutex); return 1; }
+    if(!RegisterClassW(&wc)) { DeleteObject(backgroundBrush); DeleteObject(cardBrush); DeleteObject(panelBrush); CloseHandle(mutex); return 1; }
     RECT r{0,0,760,650}; AdjustWindowRect(&r,WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX,FALSE);
     HWND w=CreateWindowExW(0,wc.lpszClassName,L"OptiCraft Lite",WS_OVERLAPPED|WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX|WS_CLIPCHILDREN,CW_USEDEFAULT,CW_USEDEFAULT,r.right-r.left,r.bottom-r.top,nullptr,nullptr,instance,nullptr);
-    if(!w) { DeleteObject(backgroundBrush); DeleteObject(panelBrush); CloseHandle(mutex); return 1; }
+    if(!w) { DeleteObject(backgroundBrush); DeleteObject(cardBrush); DeleteObject(panelBrush); CloseHandle(mutex); return 1; }
     ShowWindow(w,show); MSG msg; int result; while((result=GetMessageW(&msg,nullptr,0,0))>0) { if(!IsDialogMessageW(w,&msg)) { TranslateMessage(&msg); DispatchMessageW(&msg); } }
     DeleteObject(backgroundBrush);
+    DeleteObject(cardBrush);
     DeleteObject(panelBrush);
     CloseHandle(mutex);
     return result<0 ? 1 : static_cast<int>(msg.wParam);
