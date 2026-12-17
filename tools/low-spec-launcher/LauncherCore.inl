@@ -184,7 +184,7 @@ LRESULT CALLBACK comboControlProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp) {
         if(dc) {
             RECT client{}; GetClientRect(hwnd,&client);
             const int buttonWidth=std::max(16,GetSystemMetrics(SM_CXVSCROLL));
-            RECT button{std::max(0,client.right-buttonWidth),client.top,client.right,client.bottom};
+            RECT button{std::max<LONG>(0L,client.right-static_cast<LONG>(buttonWidth)),client.top,client.right,client.bottom};
             HBRUSH fill=CreateSolidBrush(RGB(34,42,67));
             FillRect(dc,&button,fill); DeleteObject(fill);
             line(dc,button.left,button.top+3,button.left,button.bottom-3,RGB(88,101,137));
