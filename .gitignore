@@ -379,7 +379,11 @@ build/
 deploy/
 
 srcorigjava/
-tests/
+# Keep the migrated low-spec CTest suite trackable; ignore other local test data.
+!tests/
+tests/*
+!tests/low-spec/
+!tests/low-spec/**
 ps2dev/
 psdevwindows/
 bin/

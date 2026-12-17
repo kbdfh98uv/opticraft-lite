@@ -86,7 +86,7 @@
     {
       "name": "gcc32-retro-win98-probe",
       "displayName": "Windows 98 SE x86 experimental probe",
-      "description": "ANSI I/O, i686/x87 probe; no launcher, sound, controller or web-account login; not runtime certified.",
+      "description": "ANSI I/O, i686/x87 probe; no sound, controller or web-account login; not runtime certified.",
       "inherits": "gcc32-retro-xp-probe",
       "binaryDir": "${sourceDir}/build/gcc32-retro-win98-probe",
       "cacheVariables": {

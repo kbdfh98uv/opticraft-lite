@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local package gate: x86 PE executables and structurally valid asset packs.
+"""Local package gate: the x86 game PE and structurally valid asset packs.
 No download and no runtime-certification claim. Never includes user data.
 """
 import argparse
@@ -104,7 +104,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--bin',type=Path,default=ROOT/'bin/gcc32-legacy-release')
     p.add_argument('--output',type=Path,default=ROOT/'dist/OptiCraft-LowSpec-local.zip')
-    p.add_argument('--executables-only', action='store_true', help='Package verified x86 PE images and protocol data without proprietary game assets.')
+    p.add_argument('--executables-only', action='store_true', help='Package the verified x86 game PE and protocol data without proprietary game assets.')
     args=p.parse_args()
     try:
         paths=[args.bin/n for n in ('OptiCraft.exe','proto.pak')]
