@@ -102,8 +102,8 @@ def sha256(path):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--bin',type=Path,default=ROOT/'bin/gcc32-legacy-release')
-    p.add_argument('--output',type=Path,default=ROOT/'dist/OptiCraft-LowSpec-local.zip')
+    p.add_argument('--bin',type=Path,default=ROOT/'bin/gcc32-pentium3-release')
+    p.add_argument('--output',type=Path,default=ROOT/'dist/OptiCraft-LowSpec-pentium3-local.zip')
     p.add_argument('--executables-only', action='store_true', help='Package the verified x86 game PE and protocol data without proprietary game assets.')
     args=p.parse_args()
     try:

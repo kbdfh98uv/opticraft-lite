@@ -18,7 +18,18 @@ inline constexpr Budget budget(int profile) {
     }
 }
 inline int parseProfile(const char* s) { return s && s[0]>='0' && s[0]<='3' && s[1]=='\0' ? s[0]-'0' : -1; }
-inline Budget activeBudget() { static const Budget b=budget(parseProfile(std::getenv("OPTICRAFT_D3D9_PROFILE"))); return b; }
+inline int defaultProfile() {
+#if defined(PC_LEGACY_PENTIUM3_BUILD) && PC_LEGACY_PENTIUM3_BUILD
+    return 3;
+#else
+    return -1;
+#endif
+}
+inline int activeProfile() {
+    const int requested = parseProfile(std::getenv("OPTICRAFT_D3D9_PROFILE"));
+    return requested >= 0 ? requested : defaultProfile();
+}
+inline Budget activeBudget() { static const Budget b=budget(activeProfile()); return b; }
 // Cap the complete drawable (including UI) without changing the window size.
 // Keep the aspect ratio and do not upscale small windows. Non-launcher runs
 // and the first two profiles keep their native resolution.
@@ -37,7 +48,6 @@ inline constexpr RenderSize renderSize(int width, int height, int profile) {
     const int w = static_cast<int>(std::int64_t(width)*maxH/height);
     return {w > 0 ? w : 1,maxH};
 }
-inline int activeProfile() { return parseProfile(std::getenv("OPTICRAFT_D3D9_PROFILE")); }
 struct Reservation { std::uint32_t offset=0; bool discard=true; bool valid=false; };
 inline Reservation reserve(std::uint32_t capacity, std::uint32_t cursor, std::uint32_t bytes, std::uint32_t stride) {
     if (!stride || !bytes || bytes>capacity || bytes%stride || cursor>capacity) return {};

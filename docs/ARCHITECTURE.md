@@ -66,3 +66,11 @@ predeterminado del perfil Legacy: no es una distribución D3D9-only.
 ## Red y cuentas
 
 Conserva el adaptador de protocolos, autenticación Microsoft e importación de cuentas propios de Heritage. `scripts/build_low_spec_proto.py` empaqueta 27 tablas existentes offline. Player Settings permite iniciar sesión con cuenta propia; Multiplayer selecciona servidor. La compatibilidad real depende del upstream y del servidor. No modificar credenciales ni protocolos para ganar FPS. Legacy heredado altera parte de IA, ticks y generación de terreno; la paridad con la edición estándar no está garantizada.
+
+## Variante Pentium III / memoria reducida
+
+gcc32-pentium3-release es una variante Windows x86 independiente del perfil gcc32-legacy-release (SSE2). Su preset aplica -march=pentium3 -msse -mno-sse2 tanto a C/C++ del proyecto como a las dependencias configuradas por CMake. La prueba LowSpecPentium3TargetTests comprueba que el compilador define SSE1 y no define SSE2/AVX.
+
+El perfil omite SDL3/gamepad y configura OpenAL Soft para SSE1, con extensiones SSE2/SSE3/SSE4 y SSE2 codegen desactivadas. En tiempo de ejecución usa radio visible 2, caché de chunks 3, descarga 4, cola asíncrona 2, prefetch desactivado, máximo 8 mobs y presupuestos más pequeños para mallas, iluminación y pathfinding. D3D9 arranca en perfil 3 (máximo 480×272; 480×270 en 16:9), prioriza profundidad D16 y desactiva MSAA. El buffer estático de reserva para el crash handler pasa de 10 MiB a 1 byte.
+
+Esto reduce cargas concretas, no pone una cuota dura sobre el working set, VRAM ni el heap. El VB dinámico puede crecer si un draw individual lo exige; el mundo, los recursos y las dependencias siguen teniendo costes propios. La validación de 128 MiB debe medir el working set y la memoria disponible del sistema real, no deducirlos de los presupuestos D3D9.

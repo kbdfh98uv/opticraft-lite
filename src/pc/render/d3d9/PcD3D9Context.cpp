@@ -62,11 +62,11 @@ HWND getWindowHandle(GLFWwindow* window)
 
 D3DFORMAT chooseDepthFormat(D3DFORMAT adapterFormat, D3DFORMAT backBufferFormat)
 {
-    constexpr std::array<D3DFORMAT, 3> candidates = {
-        D3DFMT_D24S8,
-        D3DFMT_D24X8,
-        D3DFMT_D16
-    };
+#if defined(PC_LEGACY_PENTIUM3_BUILD) && PC_LEGACY_PENTIUM3_BUILD
+    constexpr std::array<D3DFORMAT, 3> candidates = {D3DFMT_D16, D3DFMT_D24X8, D3DFMT_D24S8};
+#else
+    constexpr std::array<D3DFORMAT, 3> candidates = {D3DFMT_D24S8, D3DFMT_D24X8, D3DFMT_D16};
+#endif
 
     for (D3DFORMAT format : candidates)
     {
@@ -227,6 +227,9 @@ bool pcD3D9Initialize(GLFWwindow* window, int requestedSamples)
     g_nativeGui = (g_renderProfile == 2 || g_renderProfile == 3) && nativeGui && nativeGui[0] == '1' && nativeGui[1] == '\0';
     g_worldDisabled = false;
     if (g_nativeGui) requestedSamples = 0;
+#if defined(PC_LEGACY_PENTIUM3_BUILD) && PC_LEGACY_PENTIUM3_BUILD
+    requestedSamples = 0;
+#endif
 
     const HWND hwnd = getWindowHandle(window);
     if (hwnd == nullptr)

@@ -7,7 +7,7 @@
 #include <cmath>
 #include <random>
 #include <chrono>
-#include "reference/GreedyV07.h"
+#include "reference/GreedyReference.h"
 int_t Tessellator::packOpaqueColorLegacy(int_t r,int_t g,int_t b){return int_t(0xff000000u|unsigned(r)|unsigned(g)<<8|unsigned(b)<<16);}
 bool Tessellator::setPackedFaceStateLegacy(int_t,int_t){return false;}
 void Tessellator::setBrightness(int){}

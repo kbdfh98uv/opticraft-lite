@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist OptiCraft.exe cd /d "%~dp0bin\gcc32-legacy-release"
+if not exist OptiCraft.exe cd /d "%~dp0bin\gcc32-pentium3-release"
 if not exist OptiCraft.exe (
     echo ERROR: falta OptiCraft.exe. Compila primero.
     exit /b 1

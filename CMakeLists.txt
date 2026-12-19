@@ -6,6 +6,36 @@ project(OptiCraftHeritage
     LANGUAGES C CXX
 )
 
+# OptiCraft uses the classic C++17 header model. Prevent newer CMake/GCC
+# versions from synthesizing libstdc++ std/std.compat modules in dependencies.
+set(CMAKE_CXX_SCAN_FOR_MODULES OFF CACHE BOOL "Disable C++ module scanning" FORCE)
+set(CMAKE_CXX_MODULE_STD OFF CACHE BOOL "Use classic standard library headers" FORCE)
+
+# Declare CPU/retro profiles before adding dependencies so subprojects inherit
+# the exact architecture and optional-feature restrictions.
+option(PC_LEGACY_BUILD "Enable the 32-bit low-end PC renderer/profile" OFF)
+option(PC_LEGACY_PENTIUM3 "Build the Windows x86 Pentium III/SSE1 low-memory profile" OFF)
+option(PC_RETRO_XP_PROBE "Experimental Windows XP x86 loader probe (no audio/gamepad)" OFF)
+option(PC_RETRO_WIN98_PROBE "Experimental Windows 98 SE ANSI I/O build" OFF)
+
+if(PC_LEGACY_BUILD AND NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+    message(FATAL_ERROR "PC_LEGACY_BUILD requires a 32-bit toolchain; use a gcc32-* preset")
+endif()
+if(PC_LEGACY_PENTIUM3)
+    if(NOT WIN32 OR NOT PC_LEGACY_BUILD OR NOT CMAKE_SIZEOF_VOID_P EQUAL 4 OR
+       NOT CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR PC_RETRO_WIN98_PROBE)
+        message(FATAL_ERROR "PC_LEGACY_PENTIUM3 requires Windows MinGW x86, PC_LEGACY_BUILD, and the SSE1 target")
+    endif()
+    add_compile_definitions(PC_LEGACY_PENTIUM3_BUILD=1)
+    # OpenAL Soft defaults to SSE2/SSE3/SSE4 extensions on x86. Pentium III
+    # supports SSE1 only; retain its SSE mixer and disable later ISA extensions.
+    set(ALSOFT_CPUEXT_SSE ON CACHE BOOL "" FORCE)
+    set(ALSOFT_CPUEXT_SSE2 OFF CACHE BOOL "" FORCE)
+    set(ALSOFT_CPUEXT_SSE3 OFF CACHE BOOL "" FORCE)
+    set(ALSOFT_CPUEXT_SSE4_1 OFF CACHE BOOL "" FORCE)
+    set(ALSOFT_ENABLE_SSE2_CODEGEN OFF CACHE BOOL "" FORCE)
+endif()
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/SourceSelection.cmake)
 
 # StrictMathCompat preserves Java StrictMath/fdlibm operation ordering.
@@ -161,8 +191,6 @@ add_subdirectory(external/zlib EXCLUDE_FROM_ALL)
 # compilation for compatibility. This removes two large optional dependencies
 # while retaining the normal PC renderer, window/input and game logic. Optional online
 # integrations are also excluded from the retro probe below.
-option(PC_RETRO_XP_PROBE "Experimental Windows XP x86 loader probe (no audio/gamepad)" OFF)
-option(PC_RETRO_WIN98_PROBE "Experimental Windows 98 SE ANSI I/O build" OFF)
 if(PC_RETRO_WIN98_PROBE AND NOT PC_RETRO_XP_PROBE)
     message(FATAL_ERROR "Win98 probe requires the stripped PC_RETRO_XP_PROBE profile")
 endif()
@@ -174,7 +202,7 @@ if(PC_RETRO_XP_PROBE)
     message(WARNING "Retro probe only: audio/gamepad/MS login/Discord compiled out; guest execution is NOT certified")
 endif()
 
-if(NOT PC_RETRO_XP_PROBE)
+if(NOT PC_RETRO_XP_PROBE AND NOT PC_LEGACY_PENTIUM3)
 # SDL3 (external/SDL3 submodule, zlib license): gamepad input ONLY -- etapa 3
 # of the 2026-10 SDL->GLFW/OpenAL/SDL3 migration. Window, GL context and
 # keyboard/mouse stay on GLFW, audio stays on OpenAL, and desktop sockets
@@ -319,6 +347,8 @@ endif()
 
 # Each public platform facade has exactly one implementation in this target.
 opticraft_select_platform_backends(OPTICRAFT_COMMON_SOURCES PC PC PC)
+# PS2-only GUI source; it is not part of the Windows/Linux desktop target.
+opticraft_exclude_sources(OPTICRAFT_COMMON_SOURCES "/client/GuiSplitScreenWarning\\.cpp$")
 if(PC_RETRO_XP_PROBE)
     # No music worker, thread or large ring buffer in the silent probe.
     list(FILTER OPTICRAFT_COMMON_SOURCES EXCLUDE REGEX "PcMusicStream[.]cpp$")
@@ -332,13 +362,8 @@ endif()
 set(MC_LOG_LEVEL "0" CACHE STRING "Unified diagnostic verbosity: 0=off, 1=info, 2=debug, 3=trace")
 set_property(CACHE MC_LOG_LEVEL PROPERTY STRINGS 0 1 2 3)
 
-# Dedicated low-end desktop profile. The Legacy build enables selected CPU
-# optimizations without imposing a bounded-world memory model.
-option(PC_LEGACY_BUILD "Enable the 32-bit low-end PC renderer/profile" OFF)
-if(PC_LEGACY_BUILD AND NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "PC_LEGACY_BUILD requires a 32-bit toolchain; use the gcc32-legacy-release preset")
-endif()
-
+# Dedicated low-end desktop profile. Legacy and Pentium III are CPU/resource
+# policies; neither imposes a hard process-wide RAM limit.
 add_executable(OptiCraft
     ${OPTICRAFT_COMMON_SOURCES}
     ${OPTICRAFT_MINIZIP_SOURCES}
@@ -368,6 +393,11 @@ target_compile_definitions(OptiCraft PRIVATE MC_LOG_LEVEL=${MC_LOG_LEVEL})
 target_compile_definitions(OptiCraft PRIVATE GLFW_INCLUDE_NONE)
 if(PC_LEGACY_BUILD)
     target_compile_definitions(OptiCraft PRIVATE PC_LEGACY_BUILD=1)
+endif()
+if(PC_LEGACY_PENTIUM3)
+    # SDL3 is optional gamepad input. The P3 target retains keyboard/mouse
+    # input and avoids this extra dependency on the smallest supported PC.
+    target_compile_definitions(OptiCraft PRIVATE OPTICRAFT_PC_NO_GAMEPAD=1)
 endif()
 
 # Link-Time Optimization for Release. The port is built from hundreds of tiny
@@ -399,10 +429,13 @@ target_include_directories(OptiCraft PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/external/zlib/contrib/minizip"
 )
 
-if(NOT PC_RETRO_XP_PROBE)
-    set(OPTICRAFT_PC_MEDIA_LIBS OpenAL::OpenAL SDL3::SDL3)
-else()
+if(PC_RETRO_XP_PROBE)
     set(OPTICRAFT_PC_MEDIA_LIBS "")
+else()
+    set(OPTICRAFT_PC_MEDIA_LIBS OpenAL::OpenAL)
+    if(NOT PC_LEGACY_PENTIUM3)
+        list(APPEND OPTICRAFT_PC_MEDIA_LIBS SDL3::SDL3)
+    endif()
 endif()
 
 target_link_libraries(OptiCraft PRIVATE
@@ -476,10 +509,11 @@ if(WIN32)
             $<$<NOT:$<CONFIG:Release>>:-g>
         )
         if(PC_LEGACY_BUILD)
-            # Win98 probe targets Pentium Pro/II/III-class x86 without SSE;
-            # normal Legacy and XP keep their original SSE2 baseline.
+            # Win98 probe is i686/x87. The Pentium III target is SSE1-only.
             if(PC_RETRO_WIN98_PROBE)
                 target_compile_options(OptiCraft PRIVATE -march=i686 -mtune=pentium3 -mno-sse -mno-sse2 -mfpmath=387)
+            elseif(PC_LEGACY_PENTIUM3)
+                target_compile_options(OptiCraft PRIVATE -march=pentium3 -mtune=pentium3 -msse -mno-sse2 -mfpmath=sse)
             else()
                 target_compile_options(OptiCraft PRIVATE -mtune=bonnell)
             endif()
@@ -526,6 +560,11 @@ elseif(PC_RETRO_XP_PROBE)
     set_target_properties(OptiCraft PROPERTIES
         RUNTIME_OUTPUT_DIRECTORY_RELEASE
         "${CMAKE_CURRENT_SOURCE_DIR}/bin/gcc32-retro-xp-probe"
+    )
+elseif(PC_LEGACY_PENTIUM3)
+    set_target_properties(OptiCraft PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY_RELEASE
+        "${CMAKE_CURRENT_SOURCE_DIR}/bin/gcc32-pentium3-release"
     )
 elseif(PC_LEGACY_BUILD)
     set_target_properties(OptiCraft PROPERTIES

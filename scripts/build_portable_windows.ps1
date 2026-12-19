@@ -15,6 +15,7 @@ $RequiredSourceFiles = @(
     "scripts/prepare_low_spec_deps.py",
     "scripts/build_low_spec_proto.py",
     "scripts/package_low_spec.py",
+    "scripts/audit_pc_includes.py",
     "resources/proto/bedrock.ocproto",
     "external/glad/CMakeLists.txt",
     "src/pc/render/PcRenderBackend.cpp"
@@ -206,16 +207,17 @@ cd "$STAGE"
 echo "Restoring the exact pinned third-party dependency revisions..."
 python scripts/prepare_low_spec_deps.py
 python scripts/build_low_spec_proto.py
+python scripts/audit_pc_includes.py --platform windows --profile pentium3 --arch x86
 
-echo "Configuring 32-bit Windows Legacy Release..."
-cmake --preset gcc32-legacy-release -DCMAKE_MAKE_PROGRAM=ninja
+echo "Configuring 32-bit Windows Pentium III Release..."
+cmake --preset gcc32-pentium3-release -DCMAKE_MAKE_PROGRAM=ninja
 echo "Building with one job to limit RAM usage..."
-cmake --build --preset gcc32-legacy-release --parallel 1
+cmake --build --preset gcc32-pentium3-release --parallel 1
 
 echo "Running the complete configured CTest suite..."
-ctest --test-dir build/gcc32-legacy-release --output-on-failure --parallel 1
+ctest --test-dir build/gcc32-pentium3-release --output-on-failure --parallel 1
 
-OUT="bin/gcc32-legacy-release"
+OUT="bin/gcc32-pentium3-release"
 test -s "$OUT/OptiCraft.exe"
 cp resources/proto/proto.pak "$OUT/proto.pak"
 
@@ -223,8 +225,8 @@ echo "Checking that the game starts..."
 "$OUT/OptiCraft.exe" --help
 
 echo "Verifying PE32 files and creating the no-assets package..."
-python scripts/package_low_spec.py --executables-only --output dist/OptiCraft-LowSpec-windows-x86-no-assets.zip
-test -s dist/OptiCraft-LowSpec-windows-x86-no-assets.zip
+python scripts/package_low_spec.py --bin "$OUT" --executables-only --output dist/OptiCraft-LowSpec-pentium3-windows-x86-no-assets.zip
+test -s dist/OptiCraft-LowSpec-pentium3-windows-x86-no-assets.zip
 echo "PORTABLE_BUILD_OK"
 '@
 
@@ -239,7 +241,7 @@ echo "PORTABLE_BUILD_OK"
     $command = 'bash "' + $runnerPosix + '"'
     Invoke-MsysCommand -Bash $bashExe -Command $command
 
-    $packagePath = Join-Path $stageRoot "dist\OptiCraft-LowSpec-windows-x86-no-assets.zip"
+    $packagePath = Join-Path $stageRoot "dist\OptiCraft-LowSpec-pentium3-windows-x86-no-assets.zip"
     if (-not (Test-Path -LiteralPath $packagePath -PathType Leaf)) {
         throw "The build completed without producing the expected ZIP."
     }
@@ -247,7 +249,7 @@ echo "PORTABLE_BUILD_OK"
     Write-Host "[5/5] Copying the verified package into dist..."
     $destinationDir = Join-Path $ProjectRoot "dist"
     New-Item -ItemType Directory -Force -Path $destinationDir | Out-Null
-    $destination = Join-Path $destinationDir "OptiCraft-LowSpec-windows-x86-no-assets.zip"
+    $destination = Join-Path $destinationDir "OptiCraft-LowSpec-pentium3-windows-x86-no-assets.zip"
     Copy-Item -LiteralPath $packagePath -Destination $destination -Force
     $Succeeded = $true
     Write-Host ""

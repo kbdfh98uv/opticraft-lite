@@ -48,6 +48,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python scripts/build_low_spec_proto.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/audit_pc_includes.py --platform windows --profile pentium3 --arch x86
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW32
@@ -62,24 +64,24 @@ jobs:
         shell: msys2 {0}
         run: |
           set -e
-          cmake --preset gcc32-legacy-release -DCMAKE_MAKE_PROGRAM=ninja
-          cmake --build --preset gcc32-legacy-release --parallel 2
-          ctest --test-dir build/gcc32-legacy-release --output-on-failure
+          cmake --preset gcc32-pentium3-release -DCMAKE_MAKE_PROGRAM=ninja
+          cmake --build --preset gcc32-pentium3-release --parallel 2
+          ctest --test-dir build/gcc32-pentium3-release --output-on-failure
       - name: Verify Windows game loader (no assets or GPU required)
         shell: pwsh
         run: |
-          $out = (Resolve-Path bin/gcc32-legacy-release).Path
+          $out = (Resolve-Path bin/gcc32-pentium3-release).Path
           $p = Start-Process -FilePath (Join-Path $out 'OptiCraft.exe') -ArgumentList '--help' -WorkingDirectory $out -PassThru
           if (!$p.WaitForExit(30000)) { $p.Kill(); throw "Game loader test timed out." }
           if ($p.ExitCode -ne 0) { throw "Game loader test failed: $($p.ExitCode)" }
       - name: Validate and package executables without game assets
         shell: pwsh
         run: |
-          Copy-Item resources/proto/proto.pak bin/gcc32-legacy-release/proto.pak -Force
-          python scripts/package_low_spec.py --executables-only --output dist/OptiCraft-LowSpec-windows-x86-no-assets.zip
+          Copy-Item resources/proto/proto.pak bin/gcc32-pentium3-release/proto.pak -Force
+          python scripts/package_low_spec.py --bin bin/gcc32-pentium3-release --executables-only --output dist/OptiCraft-LowSpec-pentium3-windows-x86-no-assets.zip
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: opticraft-lowspec-windows-x86-no-assets
-          path: dist/OptiCraft-LowSpec-windows-x86-no-assets.zip
+          name: opticraft-lowspec-pentium3-windows-x86-no-assets
+          path: dist/OptiCraft-LowSpec-pentium3-windows-x86-no-assets.zip
           if-no-files-found: error

@@ -8,7 +8,7 @@ REM misleading "the C compiler is broken" when the compiler is perfectly fine.
 REM See build wii.bat for the same fix applied to the Wii preset.
 setlocal enabledelayedexpansion
 cd /d "%~dp0\.."
-set "BUILD_PRESET=gcc32-legacy-release"
+set "BUILD_PRESET=gcc32-pentium3-release"
 if /I "%~1"=="retro-xp-probe" set "BUILD_PRESET=gcc32-retro-xp-probe"
 if /I "%~1"=="retro-win98-probe" set "BUILD_PRESET=gcc32-retro-win98-probe"
 
@@ -33,7 +33,7 @@ echo Using cmake: !CMAKE_EXE!
 if errorlevel 1 goto :fail
 
 if /I "%~1"=="clean" (
-    if exist "build\gcc32-legacy-release" rmdir /s /q "build\gcc32-legacy-release"
+    if exist "build\gcc32-pentium3-release" rmdir /s /q "build\gcc32-pentium3-release"
 )
 
 REM --- toolchain: 32-bit gcc + ninja ---------------------------------------
@@ -42,7 +42,7 @@ REM mingw32) -- a 64-bit gcc on PATH cannot do it. Prefer C:\msys64\mingw32,
 REM then verify whatever gcc resolves accepts -m32 before CMake wastes a
 REM configure on it. Ninja is passed explicitly via -DCMAKE_MAKE_PROGRAM:
 REM the presets no longer pin it. Any ninja binary drives a 32-bit build.
-if /I "!BUILD_PRESET!"=="gcc32-legacy-release" set "OPTICRAFT_RETRO_GCC_BIN="
+if /I "!BUILD_PRESET!"=="gcc32-pentium3-release" set "OPTICRAFT_RETRO_GCC_BIN="
 if defined OPTICRAFT_RETRO_GCC_BIN (
     if not exist "!OPTICRAFT_RETRO_GCC_BIN!\gcc.exe" (
         echo ERROR: OPTICRAFT_RETRO_GCC_BIN does not contain gcc.exe.
@@ -92,7 +92,7 @@ REM while normal/XP use SSE2. CMake now supplies game include paths.
 "!CMAKE_EXE!" --preset !BUILD_PRESET! -DCMAKE_MAKE_PROGRAM="!NINJA_EXE!"
 if errorlevel 1 goto :fail
 
-if not defined LOW_SPEC_BUILD_JOBS set "LOW_SPEC_BUILD_JOBS=2"
+if not defined LOW_SPEC_BUILD_JOBS set "LOW_SPEC_BUILD_JOBS=1"
 "!CMAKE_EXE!" --build --preset !BUILD_PRESET! --parallel !LOW_SPEC_BUILD_JOBS!
 if errorlevel 1 goto :fail
 

@@ -11,6 +11,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
@@ -29,8 +30,10 @@ jobs:
           sudo apt-get install -y cmake ninja-build gcc g++ libgl-dev libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libxss-dev libxtst-dev libasound2-dev
       - name: Generate protocol pack
         run: python3 scripts/build_low_spec_proto.py
+      - name: Audit active PC includes
+        run: python3 scripts/audit_pc_includes.py --platform linux --profile standard --arch x64
       - name: Configure
-        run: cmake --preset linux-release
+        run: cmake --preset linux-release -DCMAKE_CXX_SCAN_FOR_MODULES=OFF -DCMAKE_CXX_MODULE_STD=OFF -DALSOFT_ENABLE_MODULES=OFF
       - name: Build and test
         run: |
           cmake --build --preset linux-release --parallel 2
@@ -64,11 +67,13 @@ jobs:
             mingw-w64-x86_64-python
       - name: Generate protocol pack
         shell: msys2 {0}
-        run: python scripts/build_low_spec_proto.py
+        run: |
+          python scripts/build_low_spec_proto.py
+          python scripts/audit_pc_includes.py --platform windows --profile standard --arch x64
       - name: Configure
         shell: msys2 {0}
         run: |
-          cmake -B build/windows-x64 -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DMC_LOG_LEVEL=1
+          cmake -B build/windows-x64 -G Ninja -DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release -DMC_LOG_LEVEL=1 -DCMAKE_CXX_SCAN_FOR_MODULES=OFF -DCMAKE_CXX_MODULE_STD=OFF -DALSOFT_ENABLE_MODULES=OFF
       - name: Build and test
         shell: msys2 {0}
         run: |

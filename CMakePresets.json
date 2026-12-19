@@ -74,10 +74,38 @@
       }
     },
     {
+      "name": "gcc32-pentium3-release",
+      "displayName": "Windows x86 Pentium III (SSE1) Low-Memory Release",
+      "description": "32-bit Windows build for Pentium III: SSE1 enabled, SSE2/AVX disabled, reduced PC Legacy budgets.",
+      "inherits": "gcc32-release",
+      "binaryDir": "${sourceDir}/build/gcc32-pentium3-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_FLAGS": "-m32 -march=pentium3 -mtune=pentium3 -msse -mno-sse2 -mfpmath=sse",
+        "CMAKE_CXX_FLAGS": "-m32 -march=pentium3 -mtune=pentium3 -msse -mno-sse2 -mfpmath=sse",
+        "CMAKE_EXE_LINKER_FLAGS": "-m32",
+        "CMAKE_SHARED_LINKER_FLAGS": "-m32",
+        "CMAKE_MODULE_LINKER_FLAGS": "-m32",
+        "PC_LEGACY_BUILD": "ON",
+        "PC_LEGACY_PENTIUM3": "ON",
+        "OPTICRAFT_ENABLE_LTO": "OFF",
+        "CMAKE_POLICY_VERSION_MINIMUM": "3.5",
+        "ALSOFT_ENABLE_MODULES": "OFF",
+        "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
+        "CMAKE_CXX_MODULE_STD": "OFF",
+        "MC_LOG_LEVEL": "0",
+        "ALSOFT_CPUEXT_SSE": "ON",
+        "ALSOFT_CPUEXT_SSE2": "OFF",
+        "ALSOFT_CPUEXT_SSE3": "OFF",
+        "ALSOFT_CPUEXT_SSE4_1": "OFF",
+        "ALSOFT_ENABLE_SSE2_CODEGEN": "OFF"
+      }
+    },
+    {
       "name": "gcc32-retro-xp-probe",
       "displayName": "Windows XP x86 experimental loader probe",
       "description": "Experimental stripped build; no sound, controller or web-account login; XP execution not certified.",
-      "inherits": "gcc32-legacy-release",
+      "inherits": "gcc32-pentium3-release",
       "binaryDir": "${sourceDir}/build/gcc32-retro-xp-probe",
       "cacheVariables": {
         "PC_RETRO_XP_PROBE": "ON"
@@ -92,7 +120,8 @@
       "cacheVariables": {
         "PC_RETRO_WIN98_PROBE": "ON",
         "CMAKE_C_FLAGS": "-m32 -march=i686 -mtune=pentium3 -mno-sse -mno-sse2 -mfpmath=387",
-        "CMAKE_CXX_FLAGS": "-m32 -march=i686 -mtune=pentium3 -mno-sse -mno-sse2 -mfpmath=387"
+        "CMAKE_CXX_FLAGS": "-m32 -march=i686 -mtune=pentium3 -mno-sse -mno-sse2 -mfpmath=387",
+        "PC_LEGACY_PENTIUM3": "OFF"
       }
     },
     {
@@ -165,6 +194,12 @@
       "displayName": "Build GCC 32-bit Legacy Release",
       "configurePreset": "gcc32-legacy-release",
       "jobs": 0
+    },
+    {
+      "name": "gcc32-pentium3-release",
+      "displayName": "Build Windows x86 Pentium III",
+      "configurePreset": "gcc32-pentium3-release",
+      "jobs": 1
     },
     {
       "name": "gcc32-retro-xp-probe",

@@ -4,7 +4,6 @@
 #include "net/minecraft/src/NBTTagCompound.h"
 #include "client/Minecraft.h"
 #include "platform/Log.h"
-#include "platform/ConsoleAspectRatio.h"
 #include "platform/PlatformTuning.h"
 #include "platform/PlatformCompat.h"
 #include "platform/world/ViewDistancePolicy.h"
@@ -115,11 +114,6 @@
 #include "net/minecraft/src/MouseHelper.h"
 #include "net/minecraft/src/MovementInputFromOptions.h"
 #include "net/minecraft/src/MovingObjectPosition.h"
-#include "client/Ps2SplitScreen.h"
-#include "client/WiiSplitScreen.h"
-#if defined(PS2_PLATFORM)
-#include "ps2/input/Ps2InputMapper.h"
-#endif
 #include "net/minecraft/src/NetClientHandler.h"
 #include "net/minecraft/src/OpenGlHelper.h"
 #include "net/minecraft/src/PlayerController.h"
@@ -142,9 +136,6 @@
 #include "net/minecraft/src/legacy/startup/StartupPresentation.h"
 #include "net/minecraft/src/legacy/LegacyDebugOptions.h"
 #include "net/minecraft/src/skin/SkinManager.h"
-#if PLATFORM_PSP
-#include "psp/input/PspPadState.h"
-#endif
 
 namespace
 {
@@ -1352,9 +1343,9 @@ void Minecraft::screenshotListener()
 void Minecraft::displayDebugInfo(long_t l)
 {
     constexpr long_t l1 = 0xfe502aL;
-    const int_t logicalDisplayWidth = ConsoleAspectRatio::getLogicalWidth(
-        displayWidth, displayHeight, gameSettings->widescreen);
-    const int_t logicalDisplayHeight = ConsoleAspectRatio::getLogicalHeight(displayHeight);
+    // Desktop PC overlays use the actual framebuffer dimensions.
+    const int_t logicalDisplayWidth = displayWidth;
+    const int_t logicalDisplayHeight = displayHeight;
 
     if (prevFrameTime == -1L)
         prevFrameTime = System::nanoTime();
@@ -2369,13 +2360,6 @@ void Minecraft::runTick()
         ClientProfiler::tickPhase("input", System::nanoTime() - clientPhaseStartNs);
     }
 
-#if defined(PS2_PLATFORM)
-    Ps2SplitScreen::tick(this);
-#endif
-#if defined(WII_PLATFORM)
-    WiiSplitScreen::tick(this);
-#endif
-
     if (theWorld != nullptr)
     {
         if (thePlayer != nullptr)
@@ -2411,12 +2395,6 @@ void Minecraft::runTick()
             clientPhaseStartNs = System::nanoTime();
             theWorld->updateEntities();
             ClientProfiler::tickPhase("entities", System::nanoTime() - clientPhaseStartNs);
-#if defined(PS2_PLATFORM)
-            Ps2SplitScreen::postTick(this);
-#endif
-#if defined(WII_PLATFORM)
-            WiiSplitScreen::postTick(this);
-#endif
         }
         if (!isGamePaused || isMultiplayerWorld())
         {

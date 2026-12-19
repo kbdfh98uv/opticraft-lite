@@ -8,6 +8,7 @@ Desde la raíz del repositorio, con Python 3, CMake y un compilador C/C++:
 
 ```sh
 python3 scripts/build_low_spec_proto.py
+python3 scripts/audit_pc_includes.py --platform linux --profile standard --arch x64
 cmake -S tests/low-spec -B build/low-spec-tests -DCMAKE_BUILD_TYPE=Release
 cmake --build build/low-spec-tests --parallel 2
 ctest --test-dir build/low-spec-tests --output-on-failure
@@ -48,9 +49,9 @@ El preset `linux32-legacy-release` activa el perfil PC Legacy en 32 bits. Requie
 Desde una terminal MINGW32 con MinGW32, CMake y Ninja:
 
 ```sh
-cmake --preset gcc32-legacy-release -DCMAKE_MAKE_PROGRAM=ninja
-cmake --build --preset gcc32-legacy-release --parallel 2
-ctest --test-dir build/gcc32-legacy-release --output-on-failure
+cmake --preset gcc32-pentium3-release -DCMAKE_MAKE_PROGRAM=ninja
+cmake --build --preset gcc32-pentium3-release --parallel 2
+ctest --test-dir build/gcc32-pentium3-release --output-on-failure
 python scripts/package_low_spec.py --executables-only
 ```
 
@@ -67,3 +68,19 @@ Para una prueba de juego, usa una instalación con recursos legítimos y ejecuta
 Para capturar telemetría, define `OPTICRAFT_LOW_SPEC_CAPTURE=1` antes de iniciar el juego. El archivo `low-spec-perf.csv` se guarda junto al ejecutable. Los valores `OPTICRAFT_D3D9_PROFILE=0` a `3` seleccionan el presupuesto D3D9 que se desea medir. La captura registra intervalos de presentación y memoria del proceso muestreada; no mide tiempo de GPU, VRAM ni RAM total del sistema.
 
 No se debe afirmar una meta de FPS, un límite de memoria total ni compatibilidad con sistemas antiguos sin mediciones repetibles en el hardware correspondiente. Registrar CPU, GPU, controlador, memoria, sistema operativo, resolución, presupuesto y opciones usadas. Mantener separadas las pruebas de opciones experimentales y comparar con el mismo recorrido y duración.
+
+## Windows Pentium III
+
+Desde una consola MINGW32:
+
+\`\`\`sh
+python scripts/prepare_low_spec_deps.py
+python scripts/build_low_spec_proto.py
+python scripts/audit_pc_includes.py --platform windows --profile pentium3 --arch x86
+cmake --preset gcc32-pentium3-release -DCMAKE_MAKE_PROGRAM=ninja
+cmake --build --preset gcc32-pentium3-release --parallel 1
+ctest --test-dir build/gcc32-pentium3-release --output-on-failure
+python scripts/package_low_spec.py --bin bin/gcc32-pentium3-release --executables-only
+\`\`\`
+
+El perfil P3 valida el baseline de instrucciones en compilación; no certifica Windows 98/2000/XP ni el rendimiento real de una tarjeta gráfica antigua. Usa la matriz de hardware (LOW_SPEC_HARDWARE_MATRIX.md) para registrar esas pruebas.

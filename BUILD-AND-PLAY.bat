@@ -6,7 +6,7 @@ where git >nul 2>nul || (echo Instala Git para Windows. & goto fail)
 if not exist "C:\msys64\mingw32\bin\gcc.exe" (
     where gcc >nul 2>nul || (echo Instala MSYS2 y el compilador MinGW32. Consulta README_LOW_SPEC.md. & goto fail)
 )
-if not exist "bin\gcc32-legacy-release\assets.pak" if not exist "salida\assets.pak" (
+if not exist "bin\gcc32-pentium3-release\assets.pak" if not exist "salida\assets.pak" (
     echo No hay recursos locales. Se usara el generador original de assets.
     echo Requiere internet, ffmpeg y una copia legitima de Minecraft.
     choice /C SN /N /M "Continuar con la descarga y conversion local? [S/N] "
